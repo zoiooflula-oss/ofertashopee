@@ -23,6 +23,7 @@ import {
   GitBranch,
   Ticket,
   Crosshair,
+  ShoppingBag,
   MessageCircle,
   Send,
   UserCog,
@@ -257,6 +258,13 @@ export function Sidebar({
           corFg: "var(--sec-ofertas-fg)",
           conta: ofertasPendentes,
           pendencia: true,
+        },
+        {
+          href: "/shopee",
+          label: "Shopee Afiliados",
+          icon: ShoppingBag,
+          corBg: "var(--sec-fontes-bg)",
+          corFg: "var(--sec-fontes-fg)",
         },
         {
           href: "/fila",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, type Fonte } from "@/lib/db";
 import { coletarFonteRss, type ResultadoColeta } from "@/lib/coletor";
+import { rodarColetaShopee } from "@/lib/shopee-ofertas";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,13 @@ export async function POST(req: Request) {
       ? db.prepare("SELECT * FROM fontes WHERE id = ?").all(body.fonte_id)
       : db.prepare("SELECT * FROM fontes WHERE tipo = 'rss' AND ativa = 1").all()
   ) as unknown as Fonte[];
+
+  // Shopee Open API: roda no proprio intervalo (Shopee Afiliados > Coleta automatica), sem segurar o RSS
+  if (!body.fonte_id) {
+    rodarColetaShopee()
+      .then((r) => r.executada && r.novas > 0 && console.log(`[shopee-api] +${r.novas} novas ofertas (${r.duplicadas} duplicadas, ${r.filtradas} fora dos filtros)`))
+      .catch(() => {});
+  }
 
   if (fontes.length === 0) {
     return NextResponse.json({ resultados: [], novas: 0, duplicadas: 0 });
