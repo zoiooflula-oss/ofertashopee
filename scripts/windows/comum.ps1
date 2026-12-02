@@ -64,17 +64,23 @@ function Parar-Sistema {
   $ids = Get-NetTCPConnection -State Listen -LocalPort 3000, 4320 -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty OwningProcess -Unique
   $parou = $false
+  $todos = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
   foreach ($id in $ids) {
-    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
-    if ($proc -and $proc.CommandLine -like "*$Raiz*") {
-      Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
-      $parou = $true
+    $proc = $todos | Where-Object { $_.ProcessId -eq $id } | Select-Object -First 1
+    # So mexe no que e DESTA pasta (o painel e o WhatsApp tem o caminho da pasta no comando)
+    if (-not $proc -or $proc.CommandLine -notlike "*$Raiz*") { continue }
+    # Sobe na arvore ate o coordenador (node scripts/tudo.mjs) que ligou este processo
+    $pai = $todos | Where-Object { $_.ProcessId -eq $proc.ParentProcessId } | Select-Object -First 1
+    for ($n = 0; $pai -and $n -lt 6; $n++) {
+      if ($pai.CommandLine -like "*tudo.mjs*") {
+        Stop-Process -Id $pai.ProcessId -Force -ErrorAction SilentlyContinue
+        break
+      }
+      $pai = $todos | Where-Object { $_.ProcessId -eq $pai.ParentProcessId } | Select-Object -First 1
     }
+    Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+    $parou = $true
   }
-  # O processo que coordena tudo (node scripts/tudo.mjs)
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -like "*scripts/tudo.mjs*" -or $_.CommandLine -like "*scripts\tudo.mjs*" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $parou = $true }
   if ($parou) { Start-Sleep -Seconds 2 }
   return $parou
 }
