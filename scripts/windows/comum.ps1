@@ -1,0 +1,125 @@
+﻿# Funcoes usadas pelos atalhos do Windows (Iniciar, Atualizar, Exportar, Importar).
+# Mensagens sem acento de proposito: o PowerShell 5.1 do Windows nem sempre le UTF-8.
+
+# Comandos do PowerShell param no primeiro erro; programas externos (git, npm) sao conferidos
+# pelo codigo de saida (no PowerShell 5.1, "Stop" trata qualquer aviso do git como erro).
+$ErrorActionPreference = "Continue"
+$PSDefaultParameterValues = @{ "*:ErrorAction" = "Stop" }
+$Raiz = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+Set-Location $Raiz
+
+$RepoAutor = "https://github.com/matheusmongarde/pega-oferta.git"
+
+function Escrever-Titulo([string]$texto) {
+  Write-Host ""
+  Write-Host "  =========================================================" -ForegroundColor DarkYellow
+  Write-Host "     $texto" -ForegroundColor Yellow
+  Write-Host "  =========================================================" -ForegroundColor DarkYellow
+  Write-Host ""
+}
+
+function Passo([string]$texto) { Write-Host "  > $texto" -ForegroundColor Cyan }
+function Ok([string]$texto) { Write-Host "  OK  $texto" -ForegroundColor Green }
+function Aviso([string]$texto) { Write-Host "  !!  $texto" -ForegroundColor Yellow }
+function Falha([string]$texto) { Write-Host "  XX  $texto" -ForegroundColor Red }
+
+function Pausar {
+  Write-Host ""
+  Read-Host "  Aperte ENTER para fechar" | Out-Null
+}
+
+function Exigir-Programa([string]$nome, [string]$wingetId, [string]$site) {
+  if (Get-Command $nome -ErrorAction SilentlyContinue) { return }
+  Falha "$nome nao encontrado neste computador."
+  Write-Host "     Instale com:  winget install $wingetId"
+  Write-Host "     ou baixe em:  $site"
+  Write-Host "     Depois feche e abra este atalho de novo."
+  Pausar
+  exit 1
+}
+
+function Conferir-Node {
+  Exigir-Programa "node" "OpenJS.NodeJS.LTS" "https://nodejs.org"
+  $versao = (node -v).TrimStart("v").Split(".")
+  if ([int]$versao[0] -lt 22 -or ([int]$versao[0] -eq 22 -and [int]$versao[1] -lt 5)) {
+    Falha "Node.js $(node -v) e antigo. Precisa ser 22.5 ou mais novo."
+    Write-Host "     Atualize com:  winget upgrade OpenJS.NodeJS.LTS"
+    Pausar
+    exit 1
+  }
+}
+
+function Rodar([string]$comando) {
+  # Roda um comando de terminal e para tudo se der erro
+  cmd /c $comando
+  if ($LASTEXITCODE -ne 0) { throw "Falhou: $comando" }
+}
+
+function Sistema-Rodando {
+  $c = Get-NetTCPConnection -State Listen -LocalPort 3000 -ErrorAction SilentlyContinue
+  return [bool]$c
+}
+
+function Parar-Sistema {
+  $ids = Get-NetTCPConnection -State Listen -LocalPort 3000, 4320 -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty OwningProcess -Unique
+  $parou = $false
+  foreach ($id in $ids) {
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+    if ($proc -and $proc.CommandLine -like "*$Raiz*") {
+      Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+      $parou = $true
+    }
+  }
+  # O processo que coordena tudo (node scripts/tudo.mjs)
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like "*scripts/tudo.mjs*" -or $_.CommandLine -like "*scripts\tudo.mjs*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $parou = $true }
+  if ($parou) { Start-Sleep -Seconds 2 }
+  return $parou
+}
+
+function Backup-Banco([string]$destino) {
+  # Copia segura do banco (funciona com o sistema ligado ou desligado)
+  $db = Join-Path $Raiz "dados\pega-oferta.db"
+  if (-not (Test-Path $db)) { return $false }
+  New-Item -ItemType Directory -Force -Path $destino | Out-Null
+  node (Join-Path $PSScriptRoot "backup-banco.mjs") $db (Join-Path $destino "pega-oferta.db")
+  if ($LASTEXITCODE -ne 0) { throw "Falha ao copiar o banco." }
+  $segredo = Join-Path $Raiz "dados\segredo-interno"
+  if (Test-Path $segredo) { Copy-Item $segredo $destino -Force }
+  return $true
+}
+
+function Instalar-Dependencias([switch]$Forcar) {
+  if ($Forcar -or -not (Test-Path (Join-Path $Raiz "node_modules"))) {
+    Passo "Instalando dependencias do painel (pode levar alguns minutos)..."
+    Rodar "npm install --no-audit --no-fund"
+  }
+  $wa = Join-Path $Raiz "servicos\whatsapp"
+  if ($Forcar -or -not (Test-Path (Join-Path $wa "node_modules"))) {
+    Passo "Instalando o motor do WhatsApp..."
+    Push-Location $wa
+    try { Rodar "npm install --no-audit --no-fund" } finally { Pop-Location }
+  }
+}
+
+function Commit-Atual {
+  if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return "sem-git" }
+  $r = git rev-parse HEAD
+  if ($LASTEXITCODE -ne 0 -or -not $r) { return "sem-git" }
+  return "$r".Trim()
+}
+
+function Garantir-Build([switch]$Forcar) {
+  # Refaz o build quando o codigo mudou (marcador .next/BUILD_COMMIT)
+  $marca = Join-Path $Raiz ".next\BUILD_COMMIT"
+  $atual = Commit-Atual
+  $temBuild = Test-Path (Join-Path $Raiz ".next\BUILD_ID")
+  $mesmo = (Test-Path $marca) -and ((Get-Content $marca -Raw).Trim() -eq $atual)
+  if ($Forcar -or -not $temBuild -or -not $mesmo) {
+    Passo "Preparando o painel (build de producao, 1 a 3 minutos)..."
+    Rodar "npm run build"
+    Set-Content -Path $marca -Value $atual -Encoding ASCII
+  }
+}

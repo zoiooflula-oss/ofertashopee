@@ -18,3 +18,9 @@ servicos/whatsapp/.espelho.json
 
 servicos/whatsapp/.instancias.json
 servicos/whatsapp/.sessao-*/
+
+# Pega Oferta (local): backups e historicos exportados NUNCA vao para o Git
+backups/
+exportacoes/
+dados-backup*/
+historico-pega-oferta-*.zip
