@@ -70,14 +70,18 @@ try {
   if ($antes -ne $depois) {
     Instalar-Dependencias -Forcar
     Garantir-Build -Forcar
+  } else {
+    Instalar-Dependencias
+    Garantir-Build
+  }
 
+  # Envia o que este computador tem e o seu GitHub ainda nao (novidades do autor ou ajustes feitos aqui)
+  $naoEnviados = git rev-list --count "origin/main..HEAD"
+  if ([int]"$naoEnviados" -gt 0) {
     Passo "Salvando a versao nova no seu GitHub..."
     git push origin main
     if ($LASTEXITCODE -ne 0) { Aviso "Nao consegui enviar para o seu GitHub agora. Tente atualizar de novo mais tarde." }
     else { Ok "Seu GitHub esta atualizado." }
-  } else {
-    Instalar-Dependencias
-    Garantir-Build
   }
 
   Ok "Atualizacao concluida."
