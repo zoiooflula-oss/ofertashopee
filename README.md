@@ -8,6 +8,44 @@
 <p align="center">Grupo de ofertas no piloto automático: garimpa, troca o link pela sua tag e dispara no WhatsApp.</p>
 
 
+## 📈 Outras Redes, Rastreamento e WhatsApp que não cai (v1.4.0)
+
+- 🌐 **Outras Redes** (menu novo): posta no Instagram (story com arte), X, Threads, Bluesky, Facebook e LinkedIn pela API oficial do Buffer. Dá para somar várias contas grátis do Buffer, escolher o modelo da arte e ver o texto de cada rede antes.
+- 🎯 **Regras das redes** (em Esteira & Fila): cada oferta ganha uma nota de 0 a 100 e você escolhe o que vai para as redes (só as boas, só as bombas, nichos, lojas, preço, limite por dia e horário). Nicho novo: **Brinquedos**.
+- 📊 **Rastreamento** (menu novo): de onde vem a sua comissão, canal por canal. Cada grupo e cada rede sai com a própria identificação na loja (tag da Amazon, etiqueta do ML, sub-ID da Shopee e da Awin), e as vendas da Shopee e da Awin voltam sozinhas pela API.
+- 🔗 **Link próprio (opcional)**: link curto no seu domínio que conta cada clique ao vivo, mais uma página de **link na bio** com as ofertas dos stories. Funciona com Cloudflare Tunnel (grátis) ou VPS. A Amazon nunca passa por ele.
+- 📱 **WhatsApp não cai mais depois de horas**: reconecta sozinho, percebe quando o computador dormiu, não apaga a sessão por erro passageiro e o `npm run tudo` sobe o serviço de novo se ele morrer. O motivo da última queda aparece em Conexões.
+- 🛡️ **Segurança**: fontes e conexões (Evolution, Z-API, webhook) não acessam mais endereço interno da máquina ou da rede; cookie de login com `Secure` em HTTPS; relato de cupom da vitrine não aceita mais IP inventado; banco só legível pelo dono.
+  - Usa Evolution ou Z-API na sua própria rede? Coloque `PEGA_PERMITIR_ENDPOINT_LOCAL=1` no `.env`.
+  - Roda com systemd ou pm2? Agora o painel respeita `PEGA_DADOS_DIR`.
+
+Os pontos de segurança desta versão foram relatados pelo [@garciarsdiego](https://github.com/garciarsdiego). Valeu, Diego! 🛡️
+
+Para atualizar: `git pull`, `npm install` e reinicie o `npm run tudo`.
+
+
+## ✈️ Canais do Telegram como fonte, sem login (v1.3.0)
+
+- ✅ **Cole o link de um canal público do Telegram em Fontes** (`https://t.me/nome-do-canal` ou `@nome-do-canal`). Os posts novos entram na fila como qualquer outra fonte: com a **sua** tag, só loja oficial, sem duplicar e passando pelos seus filtros.
+- 🛡️ **Sem login, sem API ID e sem número de telefone.** O pega lê a prévia pública do canal (`t.me/s/...`), a mesma que abre no navegador. Não tem conta para ser banida.
+- ⏱️ Cada canal é lido no máximo uma vez por minuto. Na primeira leitura só entra o que saiu nos últimos 30 minutos, para não encher a fila de post velho.
+- ℹ️ Só funciona com **canal público**. Grupo e canal privado não têm prévia pública. Reaproveitar ofertas de canal de outra pessoa é responsabilidade sua ([Termos de uso](TERMOS.md)).
+
+A ideia veio dos testes do Vittor ([Ofertaço](https://x.com/ofertacodagaler)) com o Telegram. Valeu, Ofertaço! 🔥
+
+
+## 💰 Frete não vira mais o preço da oferta (v1.2.5)
+
+- ✅ **"Fone R$ 99,90 + frete a partir de R$ 12,00" saía com R$ 12,00 de preço.** Com palavras entre "frete" e o valor ("a partir de", "para SP", "por"), o frete era o menor valor da mensagem e virava o preço. Agora o frete fica de fora e sai R$ 99,90.
+- ✅ **"Fone com frete" numa linha e "R$ 99,90" na de baixo** saía sem preço. Agora o valor da linha de baixo é o preço.
+- ✅ Continua certo: "frete grátis por R$ 99,90" é o preço, e "frete R$ 15" ou "frete: R$ 15" fica de fora.
+- 🧪 A leitura de preço ganhou testes com todos os casos já relatados: `npm test`.
+
+**Como atualizar (o banco não é mexido):** [Como atualizar sem perder nada](#como-atualizar-sem-perder-nada).
+
+Valeu mais uma vez ao [@robsonrogerio](https://x.com/robsonrogerio) pelo relato.
+
+
 ## 💰 Preço certo com "frete grátis" na mensagem (v1.2.4)
 
 - ✅ **"Frete grátis por R$ 99,90" e "Frete grátis! Apenas R$ 49,90" agora saem com o preço.** Antes, o primeiro valor depois da palavra "frete" era descartado como se fosse o frete, e a oferta ficava sem preço.
@@ -333,6 +371,7 @@ O WhatsApp por QR precisa de uma máquina ligada o tempo todo: seu computador ou
 | `npm run build && npm start` | só o painel, em produção |
 | `npm run resetar-conta` | esqueceu a senha: apaga só o login (tags, ofertas e WhatsApp ficam) |
 | `npm run typecheck` | confere os tipos |
+| `npm test` | roda os testes (leitura de preço). Precisa do Node 22.6+ |
 
 ## Problemas comuns
 
@@ -363,6 +402,10 @@ servicos/whatsapp   WhatsApp por QR code (Baileys), disparo e espelho
 extensao-chrome/    extensão para capturar oferta direto da loja
 scripts/tudo.mjs    sobe tudo junto + coletor de 20s + piloto
 ```
+
+## 💛 Amigos do projeto
+
+**Vittor ([Ofertaço](https://x.com/ofertacodagaler))**, amigo e apaixonado pelo pega-oferta desde o começo. Testou espelhamento, publicação em outras redes e o Telegram na prática, e muita ideia das próximas versões saiu dos testes dele. Tmj, Ofertaço!
 
 ## Termos de uso
 

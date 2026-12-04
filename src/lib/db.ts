@@ -119,13 +119,22 @@ let dbInstance: DatabaseSync | null = null;
 export function getDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
 
-  const dadosDir = path.join(process.cwd(), "dados");
+  // Mesma pasta que o segredo interno e o servico do WhatsApp usam (systemd/pm2 rodam com outro cwd)
+  const dadosDir = process.env.PEGA_DADOS_DIR?.trim() || path.join(process.cwd(), "dados");
   if (!fs.existsSync(dadosDir)) {
     fs.mkdirSync(dadosDir, { recursive: true });
   }
 
   const dbPath = path.join(dadosDir, "pega-oferta.db");
   const db = new DatabaseSync(dbPath);
+  // O banco guarda o segredo do login e as chaves das lojas: so o dono do sistema le
+  for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) {
+    try {
+      if (process.platform !== "win32" && fs.existsSync(f)) fs.chmodSync(f, 0o600);
+    } catch {
+      /* sem permissao para mudar: segue */
+    }
+  }
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
 

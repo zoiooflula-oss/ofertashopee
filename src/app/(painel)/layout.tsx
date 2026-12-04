@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BarraTopo } from "@/components/layout/barra-topo";
 import { Sidebar } from "@/components/layout/sidebar";
 import { getConfigOperacao, getDb, type Conexao, type Fonte, type Marca, type Oferta } from "@/lib/db";
 import { tagValida } from "@/lib/afiliado";
@@ -124,7 +125,8 @@ export default async function PainelLayout({
         logoUrl={config.logo_data_url}
       />
       <div className="conteudo-painel">
-        <main className="pagina-entra mx-auto w-full max-w-[1200px] px-4 pb-20 pt-7 sm:px-10 sm:pt-10">
+        <main className="pagina-entra mx-auto w-full max-w-[1200px] px-4 pb-20 pt-5 sm:px-10 sm:pt-7">
+          <BarraTopo ofertasPendentes={pendentes} />
           {children}
         </main>
       </div>

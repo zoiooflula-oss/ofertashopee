@@ -10,6 +10,9 @@ import {
 import type { Marca } from "./db";
 import { extrairMetadadosUrl } from "./scraper-og";
 import { finalizarLinkAfiliado } from "./shopee-api";
+import { extrairPrecos } from "./preco";
+
+export { extrairPrecos };
 
 export interface OfertaParseada {
   titulo: string;
@@ -24,60 +27,6 @@ export interface OfertaParseada {
   convertido: boolean;
   hash_dedup: string;
   preview_mensagem: string;
-}
-
-function parseNumeroBR(str: string): number {
-  const limpo = str.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
-  const n = Number(limpo);
-  return Number.isFinite(n) ? n : 0;
-}
-
-/**
- * Valores que nao sao o preco do produto: parcela, frete, minimo de compra, cashback.
- * Frete so leva o valor colado nele ("frete R$ 15", "frete: R$ 15", "frete de R$ 15"). Qualquer outra
- * palavra no meio ("frete gratis por R$ 99") e o preco do produto e fica.
- */
-const VALOR_QUE_NAO_E_PRECO =
-  /(?:\d{1,2}\s*x\s*(?:de\s*)?|parcelas?\s+de\s*|frete\s*(?:fixo\s*)?(?:[:=-]\s*|de\s+|custa\s+|sai\s+(?:a\s+|por\s+)?)?|acima\s+de\s*|compras?\s+(?:a\s+partir\s+)?de\s*|m[ií]nimo\s+(?:de\s*)?|cashback\s+(?:de\s*)?|economi[az]e?\s+(?:de\s*)?)R\$\s*[\d.,]+/gi;
-
-const RE_VALOR = /R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i;
-
-export function extrairPrecos(texto: string): {
-  preco: number;
-  precoAntigo: number | null;
-  descontoPct: number | null;
-} {
-  const limpo = texto.replace(VALOR_QUE_NAO_E_PRECO, " ");
-  const comDesconto = (preco: number, antigo: number | null) => ({
-    preco,
-    precoAntigo: antigo && antigo > preco ? antigo : null,
-    descontoPct: antigo && antigo > preco ? Math.round(((antigo - preco) / antigo) * 100) : null,
-  });
-
-  // "De R$ X por R$ Y" escrito na mensagem vale mais que qualquer chute
-  const dePor = limpo.match(
-    new RegExp(`\\bde\\s*:?\\s*~?${RE_VALOR.source}~?[\\s\\S]{0,40}?\\bpor\\s*:?\\s*\\*?${RE_VALOR.source}`, "i")
-  );
-  if (dePor) {
-    const antigo = parseNumeroBR(dePor[1]);
-    const preco = parseNumeroBR(dePor[2]);
-    if (preco > 0) return comDesconto(preco, antigo);
-  }
-
-  const encontrados: number[] = [];
-  for (const m of limpo.matchAll(new RegExp(RE_VALOR.source, "gi"))) {
-    const val = parseNumeroBR(m[1]);
-    if (val > 0) encontrados.push(val);
-  }
-  if (encontrados.length === 0) return { preco: 0, precoAntigo: null, descontoPct: null };
-  if (encontrados.length === 1) return comDesconto(encontrados[0], null);
-
-  // Varios valores sem "de/por": o menor e o atual e o maior o antigo, mas so se for um desconto
-  // plausivel (ate 90%). Diferenca maior que isso e outra coisa (ex.: valor de outro produto).
-  const sorted = [...encontrados].sort((a, b) => a - b);
-  const preco = sorted[0];
-  const antigo = sorted[sorted.length - 1];
-  return comDesconto(preco, antigo > preco && preco >= antigo * 0.1 ? antigo : null);
 }
 
 /** Palavras que aparecem depois de "cupom"/"codigo" e nunca sao o codigo. */

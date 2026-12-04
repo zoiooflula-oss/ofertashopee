@@ -7,9 +7,12 @@ import {
   type Oferta,
 } from "./db";
 import { formatarMensagemOferta } from "./parser";
+import { linkDoDestino } from "./rastreio";
+import { EnderecoBloqueado, fetchConexao } from "./rede-segura";
 import { linkComTagDoUsuario, linkDeLojaOficial } from "./afiliado";
 import { credenciaisShopee } from "./shopee-api";
 import { cabecalhosWhatsapp } from "./segredo-interno";
+import { PREFIXO_BUFFER, publicarOfertaNoBuffer } from "./buffer";
 
 export interface ResultadoDisparo {
   ok: boolean;
@@ -84,7 +87,7 @@ function minutosDe(hhmm: string, padrao: number): number {
 }
 
 /** Dentro da janela de envio? Aceita janela que vira a meia-noite (ex.: 18:00–02:00). */
-function dentroDaJanela(inicio: string, fim: string): boolean {
+export function dentroDaJanela(inicio: string, fim: string): boolean {
   const { h, m } = relogioNoFuso();
   const atual = h * 60 + m;
   const ini = minutosDe(inicio, 0);
@@ -150,7 +153,7 @@ async function enviarParaConexao(
       }
       const base = conexao.endpoint.replace(/\/+$/, "");
       const url = imagemUrl ? `${base}/message/sendMedia/${encodeURIComponent(conexao.instancia)}` : `${base}/message/sendText/${encodeURIComponent(conexao.instancia)}`;
-      const res = await fetch(url, {
+      const res = await fetchConexao(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -168,7 +171,7 @@ async function enviarParaConexao(
       if (!conexao.endpoint || !conexao.destino) {
         return { ok: false, detalhe: "Configure a URL da Z-API e o destino." };
       }
-      const res = await fetch(conexao.endpoint, {
+      const res = await fetchConexao(conexao.endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -208,7 +211,7 @@ async function enviarParaConexao(
       if (!conexao.endpoint) {
         return { ok: false, detalhe: "URL do webhook nao configurada." };
       }
-      const res = await fetch(conexao.endpoint, {
+      const res = await fetchConexao(conexao.endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -230,7 +233,7 @@ async function enviarParaConexao(
   } catch (err) {
     return {
       ok: false,
-      detalhe: err instanceof Error ? err.message : "Falha na comunicacao externa.",
+      detalhe: err instanceof EnderecoBloqueado ? "Endereço local ou da rede interna bloqueado. Se a sua API roda na sua rede, coloque PEGA_PERMITIR_ENDPOINT_LOCAL=1 no .env e reinicie." : err instanceof Error ? err.message : "Falha na comunicacao externa.",
     };
   }
 }
@@ -469,11 +472,24 @@ export async function dispararOfertaEmGrupos(
         continue;
       }
     }
-    // Modo teste: registra como simulado e nao manda nada pro WhatsApp (vale pro clique manual tambem)
+    const viaBuffer = destino.startsWith(PREFIXO_BUFFER);
+    // Rastreamento: o link sai com a identificacao deste destino (tag, etiqueta, sub-ID)
+    const infoDestino = db.prepare("SELECT nome, instancia FROM grupos_auto WHERE jid = ?").get(destino) as { nome: string; instancia: string } | undefined;
+    const urlCanal = await linkDoDestino(oferta, destino, infoDestino?.nome || "", viaBuffer ? infoDestino?.instancia || "" : "whatsapp");
+    const ofertaCanal = urlCanal === oferta.url_afiliado ? oferta : { ...oferta, url_afiliado: urlCanal };
+    const corpoCanal =
+      urlCanal === oferta.url_afiliado
+        ? corpo
+        : opcoes.mensagemCustom?.trim()
+          ? corpo.split(oferta.url_afiliado).join(urlCanal)
+          : formatarMensagemOferta(ofertaCanal, templatePadrao);
+    // @todos so faz sentido no WhatsApp (nas outras redes nao marca ninguem)
+    const mensagemCanal = linhaTodos && !viaBuffer ? `${linhaTodos}\n\n${corpoCanal}` : corpoCanal;
+    // Modo teste: registra como simulado e nao manda nada (WhatsApp ou outras redes; vale pro clique manual tambem)
     if (modoTeste) {
       db.prepare(
-        "INSERT INTO envios (id, oferta_id, conexao_id, canal, destino, status, detalhe, mensagem, criado_em) VALUES (?, ?, NULL, 'whatsapp_baileys', ?, 'simulado', ?, ?, ?)"
-      ).run(gerarId("env"), oferta.id, destino, MSG_MODO_TESTE, mensagem, new Date().toISOString());
+        "INSERT INTO envios (id, oferta_id, conexao_id, canal, destino, status, detalhe, mensagem, criado_em) VALUES (?, ?, NULL, ?, ?, 'simulado', ?, ?, ?)"
+      ).run(gerarId("env"), oferta.id, viaBuffer ? "buffer" : "whatsapp_baileys", destino, MSG_MODO_TESTE, mensagemCanal, new Date().toISOString());
       usados++;
       resultados.push({ destino, ok: true });
       continue;
@@ -484,16 +500,30 @@ export async function dispararOfertaEmGrupos(
       continue;
     }
     enviosGrupoRecentes.set(chave, agora);
+    // Outras redes (Buffer): a rede do canal fica salva no destino da esteira (campo instancia)
+    if (viaBuffer) {
+      const rede = (db.prepare("SELECT instancia FROM grupos_auto WHERE jid = ?").get(destino) as { instancia: string } | undefined)?.instancia || "";
+      const r = await publicarOfertaNoBuffer(destino.slice(PREFIXO_BUFFER.length), rede, ofertaCanal, mensagemCanal);
+      if (r.ok) usados++;
+      else enviosGrupoRecentes.delete(chave);
+      resultados.push({ destino, ok: r.ok, erro: r.ok ? undefined : r.detalhe });
+      db.prepare(
+        "INSERT INTO envios (id, oferta_id, conexao_id, canal, destino, status, detalhe, mensagem, criado_em) VALUES (?, ?, NULL, 'buffer', ?, ?, ?, ?, ?)"
+      ).run(gerarId("env"), oferta.id, destino, r.ok ? "enviado" : "erro", r.detalhe, mensagemCanal, new Date().toISOString());
+      continue;
+    }
     try {
       const res = await fetch(`${WA_URL}/enviar`, {
         method: "POST",
+        // O servico espera ate 25s uma reconexao e 60s o envio: passou disso, algo travou
+        signal: AbortSignal.timeout(100_000),
         headers: { "Content-Type": "application/json", ...cabecalhosWhatsapp() },
         body: JSON.stringify({
           destino,
-          texto: mensagem,
+          texto: mensagemCanal,
           ...(opcoes.instancia ? { instancia: opcoes.instancia } : {}),
           ...(oferta.imagem_url ? { imagem_url: oferta.imagem_url } : {}),
-          ...(linhaTodos ? { marcar_todos: true } : {}),
+          ...(linhaTodos && !viaBuffer ? { marcar_todos: true } : {}),
         }),
       });
       const d = (await res.json().catch(() => ({}))) as { ok?: boolean; erro?: string };
@@ -508,7 +538,7 @@ export async function dispararOfertaEmGrupos(
         destino,
         ok ? "enviado" : "erro",
         ok ? "Enviado direto para grupo via WhatsApp QR." : d.erro || "Falha no envio.",
-        mensagem,
+        mensagemCanal,
         new Date().toISOString()
       );
     } catch (e) {

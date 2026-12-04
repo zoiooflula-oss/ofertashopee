@@ -6,13 +6,19 @@ import { getDbV3, type Cupom } from "@/lib/db-v3";
 const jaReportou = new Map<string, number>();
 const UM_DIA = 24 * 3600 * 1000;
 
+/**
+ * IP de quem reporta, do jeito que nao da para inventar: o Cloudflare reescreve o
+ * cf-connecting-ip e o proxy (Nginx/Caddy) poe o IP real no FIM do x-forwarded-for.
+ * O primeiro item do x-forwarded-for vem do proprio visitante, entao nunca e usado.
+ * O navegador (user-agent) tambem nao entra: trocar de navegador nao vira outra pessoa.
+ */
 function quemReporta(req: Request): string {
-  const ip =
-    (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
-    req.headers.get("x-real-ip") ||
-    "";
-  const ua = req.headers.get("user-agent") || "";
-  return `${ip}|${ua.slice(0, 120)}`;
+  return (
+    (req.headers.get("cf-connecting-ip") || "").trim() ||
+    (req.headers.get("x-forwarded-for") || "").split(",").pop()?.trim() ||
+    (req.headers.get("x-real-ip") || "").trim() ||
+    "sem-ip"
+  );
 }
 
 export async function POST(
@@ -26,13 +32,14 @@ export async function POST(
     for (const [k, t] of jaReportou) if (agora - t > UM_DIA) jaReportou.delete(k);
     if (jaReportou.size > 20000) jaReportou.clear();
   }
+  const db = getDbV3();
+  const cupom = db.prepare("SELECT * FROM cupons WHERE id = ?").get(id) as Cupom | undefined;
+  // Cupom inexistente nao ocupa lugar na memoria de quem ja reportou
+  if (!cupom) return NextResponse.json({ erro: "Cupom nao encontrado." }, { status: 404 });
   if (agora - (jaReportou.get(chave) || 0) < UM_DIA) {
     return NextResponse.json({ ok: true, ja_reportado: true });
   }
   jaReportou.set(chave, agora);
-  const db = getDbV3();
-  const cupom = db.prepare("SELECT * FROM cupons WHERE id = ?").get(id) as Cupom | undefined;
-  if (!cupom) return NextResponse.json({ erro: "Cupom nao encontrado." }, { status: 404 });
 
   const novosReportes = (cupom.reportes_expirado || 0) + 1;
   const novoStatus = novosReportes >= 3 ? "expirado" : novosReportes >= 2 ? "acabando" : cupom.status;

@@ -113,3 +113,12 @@ export async function fetchSeguro(
     atual = new URL(local, atual).toString();
   }
 }
+
+/**
+ * fetch para os endpoints de conexao (Evolution, Z-API, webhook). Por padrao so endereco publico;
+ * quem roda a Evolution na propria rede libera com PEGA_PERMITIR_ENDPOINT_LOCAL=1 no .env.
+ */
+export function fetchConexao(url: string, init: RequestInit = {}): Promise<Response> {
+  if (process.env.PEGA_PERMITIR_ENDPOINT_LOCAL === "1") return fetch(url, init);
+  return fetchSeguro(url, init);
+}

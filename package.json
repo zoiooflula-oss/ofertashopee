@@ -1,6 +1,6 @@
 {
   "name": "pega-oferta",
-  "version": "1.2.4",
+  "version": "1.4.0",
   "private": true,
   "description": "Motor open-source de grupos de ofertas para afiliados: garimpa, limpa, troca o link pela sua tag, barra repetidas e dispara no WhatsApp, Telegram e vitrine web.",
   "license": "MIT",
@@ -15,7 +15,8 @@
     "tudo": "node scripts/tudo.mjs",
     "producao": "next build && node scripts/tudo.mjs --producao",
     "resetar-conta": "node --experimental-sqlite scripts/resetar-conta.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.5",
@@ -25,6 +26,7 @@
     "next": "^15.3.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "sharp": "^0.35.6",
     "zod": "^3.25.0"
   },
   "devDependencies": {

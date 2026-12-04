@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { gerarId, getDb, salvarConfigOperacao } from "./db";
 
 export interface Usuario {
@@ -19,11 +19,12 @@ function getSecret(): string {
     .prepare("SELECT valor FROM configuracoes WHERE chave = 'auth_secret'")
     .get() as { valor: string } | undefined;
   if (row?.valor) return row.valor;
-  const novo = crypto.randomBytes(32).toString("hex");
-  db.prepare(
-    "INSERT INTO configuracoes (chave, valor) VALUES ('auth_secret', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor"
-  ).run(novo);
-  return novo;
+  // Dois processos subindo juntos: quem grava primeiro vence e o outro adota o mesmo segredo
+  // (sobrescrever invalidaria as sessoes ja assinadas com o primeiro).
+  db.prepare("INSERT INTO configuracoes (chave, valor) VALUES ('auth_secret', ?) ON CONFLICT(chave) DO NOTHING").run(
+    crypto.randomBytes(32).toString("hex")
+  );
+  return (db.prepare("SELECT valor FROM configuracoes WHERE chave = 'auth_secret'").get() as { valor: string }).valor;
 }
 
 export function getDbAuth() {
@@ -220,10 +221,23 @@ export function resetarContaLocal() {
   db.prepare("DELETE FROM usuarios").run();
 }
 
+/**
+ * O painel esta sendo aberto por HTTPS? (proxy na frente avisa por x-forwarded-proto;
+ * sem proxy, vale o endereco publico configurado). Em http://localhost o cookie Secure
+ * seria descartado pelo navegador, entao so liga quando e HTTPS de verdade.
+ */
+export function conexaoHttps(cab: { get(nome: string): string | null }): boolean {
+  const proto = (cab.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  if (proto) return proto === "https";
+  if ((cab.get("x-forwarded-ssl") || "").toLowerCase() === "on") return true;
+  return /^https:\/\//i.test(process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "");
+}
+
 export async function definirSessaoCookie(userId: string) {
   const jar = await cookies();
   jar.set(COOKIE_NOME, assinarSessao(userId), {
     httpOnly: true,
+    secure: conexaoHttps(await headers()),
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
