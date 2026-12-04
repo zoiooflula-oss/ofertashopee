@@ -16,6 +16,43 @@ $Raiz = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Raiz
 
 $RepoAutor = "https://github.com/matheusmongarde/pega-oferta.git"
+# Sua versao (com as suas melhorias). Usado para ligar ao Git uma pasta que foi copiada.
+$RepoSeu = "https://github.com/zoiooflula-oss/ofertashopee.git"
+
+function Eh-Repositorio-Git {
+  cmd /c "git rev-parse --is-inside-work-tree >nul 2>&1"
+  return ($LASTEXITCODE -eq 0)
+}
+
+function Garantir-Repositorio-Git {
+  # Pasta copiada ou baixada em ZIP nao tem o .git: liga ao seu GitHub sem mexer nos dados.
+  # So os arquivos do sistema viram a versao do GitHub; dados\, sessao do WhatsApp, .env,
+  # backups e node_modules nao estao no Git e ficam como estao.
+  if (Eh-Repositorio-Git) { return }
+  Aviso "Esta pasta nao foi baixada pelo Git. Ligando ao seu GitHub (dados e WhatsApp ficam intactos)..."
+  git init -q
+  if ($LASTEXITCODE -ne 0) { throw "Nao consegui preparar o Git nesta pasta." }
+  git remote add origin $RepoSeu 2>$null
+  git fetch origin main
+  if ($LASTEXITCODE -ne 0) {
+    Remove-Item -Recurse -Force (Join-Path $Raiz ".git") -ErrorAction SilentlyContinue
+    throw "Nao consegui baixar do seu GitHub (internet ou login). Nada foi alterado."
+  }
+  git reset -q --hard origin/main
+  if ($LASTEXITCODE -ne 0) { throw "Nao consegui colocar a versao do GitHub nesta pasta." }
+  git branch -q -M main
+  git branch -q --set-upstream-to=origin/main main
+  Ok "Pasta ligada ao seu GitHub."
+}
+
+function Garantir-Identidade-Git {
+  # Juntar as novidades do autor cria um commit: o Git precisa de um nome
+  $nome = git config user.name
+  if (-not $nome) {
+    git config user.name "zoiooflula-oss"
+    git config user.email "zoiooflula-oss@users.noreply.github.com"
+  }
+}
 
 function Escrever-Titulo([string]$texto) {
   Write-Host ""

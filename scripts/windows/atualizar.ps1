@@ -36,6 +36,9 @@ $estavaRodando = $false
 try {
   Conferir-Node
   Exigir-Programa "git" "Git.Git" "https://git-scm.com"
+  Gravar-Status "rodando" "Conferindo o Git"
+  Garantir-Repositorio-Git
+  Garantir-Identidade-Git
 
   # Nada de alteracao solta no codigo: atualizar por cima poderia misturar as coisas
   $sujo = git status --porcelain --untracked-files=no
