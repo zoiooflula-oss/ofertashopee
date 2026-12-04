@@ -5,6 +5,13 @@
 # pelo codigo de saida (no PowerShell 5.1, "Stop" trata qualquer aviso do git como erro).
 $ErrorActionPreference = "Continue"
 $PSDefaultParameterValues = @{ "*:ErrorAction" = "Stop" }
+# Quando o botao "Atualizar sistema" do painel abre estes scripts, vem junto o ambiente do servidor
+# em producao (NODE_ENV, __NEXT_PRIVATE_*, npm_*). Isso quebra o "npm install" e o "next build".
+Get-ChildItem Env: | Where-Object {
+  $_.Name -eq "NODE_ENV" -or $_.Name -eq "NEXT_RUNTIME" -or $_.Name -eq "PORT" -or
+  $_.Name -like "__NEXT*" -or $_.Name -like "NEXT_PRIVATE*" -or $_.Name -like "npm_*"
+} | ForEach-Object { Remove-Item -LiteralPath ("Env:" + $_.Name) -ErrorAction SilentlyContinue }
+
 $Raiz = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Raiz
 
@@ -51,7 +58,8 @@ function Conferir-Node {
 
 function Rodar([string]$comando) {
   # Roda um comando de terminal e para tudo se der erro
-  cmd /c $comando
+  # Saida passa pelo PowerShell para entrar no registro (Start-Transcript) do atualizador
+  cmd /c "$comando 2>&1" | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "Falhou: $comando" }
 }
 

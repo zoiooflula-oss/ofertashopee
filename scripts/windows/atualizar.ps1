@@ -25,6 +25,9 @@ function Gravar-Status([string]$estado, [string]$etapa, [string]$mensagem = "") 
   } catch { }
 }
 Gravar-Status "rodando" "Comecando"
+# Registro completo desta atualizacao (para descobrir o motivo se algo falhar)
+$ArquivoLog = Join-Path $Raiz "dados\atualizacao.log"
+try { Start-Transcript -Path $ArquivoLog -Force | Out-Null } catch { }
 $Host.UI.RawUI.WindowTitle = "Pega Oferta - atualizando"
 
 Escrever-Titulo "PEGA OFERTA  |  Atualizacao"
@@ -118,10 +121,12 @@ try {
 } catch {
   if ($_.Exception.Message -ne "conflito") {
     Falha $_.Exception.Message
-    Gravar-Status "erro" "Atualizando" $_.Exception.Message
+    Gravar-Status "erro" "Atualizando" "$($_.Exception.Message). Detalhes em dados\atualizacao.log"
   }
   Write-Host ""
 }
+
+try { Stop-Transcript | Out-Null } catch { }
 
 if ($Automatico) {
   # Veio do painel: liga de novo sozinho (ele estava ligado quando o botao foi apertado)
