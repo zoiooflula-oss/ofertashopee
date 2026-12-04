@@ -97,17 +97,30 @@ function Backup-Banco([string]$destino) {
   return $true
 }
 
-function Instalar-Dependencias([switch]$Forcar) {
-  if ($Forcar -or -not (Test-Path (Join-Path $Raiz "node_modules"))) {
-    Passo "Instalando dependencias do painel (pode levar alguns minutos)..."
-    Rodar "npm install --no-audit --no-fund"
+function Assinatura-Pacotes([string]$pasta) {
+  # Muda quando package.json ou package-lock.json mudam (atualizacao trouxe dependencia nova)
+  $partes = foreach ($n in @("package.json", "package-lock.json")) {
+    $f = Join-Path $pasta $n
+    if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA256).Hash }
   }
-  $wa = Join-Path $Raiz "servicos\whatsapp"
-  if ($Forcar -or -not (Test-Path (Join-Path $wa "node_modules"))) {
-    Passo "Instalando o motor do WhatsApp..."
-    Push-Location $wa
+  return ($partes -join "-")
+}
+
+function Instalar-Em([string]$pasta, [string]$texto, [switch]$Forcar) {
+  $marca = Join-Path $pasta "node_modules\.pega-instalado"
+  $assinatura = Assinatura-Pacotes $pasta
+  $igual = (Test-Path $marca) -and ((Get-Content $marca -Raw).Trim() -eq $assinatura)
+  if ($Forcar -or -not $igual) {
+    Passo $texto
+    Push-Location $pasta
     try { Rodar "npm install --no-audit --no-fund" } finally { Pop-Location }
+    Set-Content -Path $marca -Value $assinatura -Encoding ASCII
   }
+}
+
+function Instalar-Dependencias([switch]$Forcar) {
+  Instalar-Em $Raiz "Instalando dependencias do painel (pode levar alguns minutos)..." -Forcar:$Forcar
+  Instalar-Em (Join-Path $Raiz "servicos\whatsapp") "Instalando o motor do WhatsApp..." -Forcar:$Forcar
 }
 
 function Commit-Atual {
