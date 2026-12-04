@@ -24,3 +24,6 @@ backups/
 exportacoes/
 dados-backup*/
 historico-pega-oferta-*.zip
+
+# Andamento do botao "Atualizar sistema" (so desta maquina)
+dados/atualizacao.*

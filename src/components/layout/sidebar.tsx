@@ -27,6 +27,7 @@ import {
   MessageCircle,
   Send,
   UserCog,
+  RefreshCw,
   X,
 } from "lucide-react";
 
@@ -348,6 +349,13 @@ export function Sidebar({
           href: "/conta",
           label: "Conta",
           icon: UserCog,
+          corBg: "var(--sec-ajustes-bg)",
+          corFg: "var(--sec-ajustes-fg)",
+        },
+        {
+          href: "/atualizar",
+          label: "Atualizar sistema",
+          icon: RefreshCw,
           corBg: "var(--sec-ajustes-bg)",
           corFg: "var(--sec-ajustes-fg)",
         },
