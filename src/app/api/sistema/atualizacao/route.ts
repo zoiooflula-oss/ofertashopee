@@ -138,16 +138,16 @@ export async function POST() {
   const linha = `/d /c start "Pega Oferta - atualizando" powershell -NoProfile -ExecutionPolicy Bypass -File "${SCRIPT}" -Automatico`;
   // Ambiente limpo: as variaveis do servidor em producao (NODE_ENV, __NEXT_PRIVATE_*...) quebram o
   // "npm install" e o "next build" que o atualizador roda.
-  const env: NodeJS.ProcessEnv = {};
+  const env: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(process.env)) {
     if (k === "NODE_ENV" || k === "PORT" || k === "NEXT_RUNTIME" || k.startsWith("__NEXT") || k.startsWith("NEXT_PRIVATE")) continue;
-    if (k.startsWith("npm_") || k === "INIT_CWD" || k === "NODE" ) continue;
+    if (k.startsWith("npm_") || k === "INIT_CWD" || k === "NODE") continue;
     env[k] = v;
   }
   try {
     const filho = spawn("cmd.exe", [linha], {
       cwd: RAIZ,
-      env,
+      env: env as NodeJS.ProcessEnv,
       detached: true,
       stdio: "ignore",
       windowsVerbatimArguments: true,
