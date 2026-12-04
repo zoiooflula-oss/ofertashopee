@@ -543,6 +543,43 @@ async function conectarInstancia(id = "principal", nome?: string) {
   return inst;
 }
 
+/** Participantes do grupo para o @todos (cache de 5 min por grupo). */
+const participantesCache = new Map<string, { em: number; ids: string[]; souAdmin: boolean }>();
+
+async function marcacaoDeTodos(
+  inst: InstanciaWa,
+  jid: string
+): Promise<{ mentions: string[]; souAdmin: boolean } | null> {
+  if (!inst.sock) return null;
+  const chave = `${inst.id}::${jid}`;
+  const guardado = participantesCache.get(chave);
+  if (guardado && Date.now() - guardado.em < CACHE_GRUPOS_TTL_MS) {
+    return { mentions: guardado.ids, souAdmin: guardado.souAdmin };
+  }
+  try {
+    const meta = await inst.sock.groupMetadata(jid);
+    const meuNum = normalizarNumero(inst.sock.user?.id);
+    const meuLid = normalizarNumero((inst.sock.user as { lid?: string } | undefined)?.lid);
+    const ids: string[] = [];
+    let souAdmin = false;
+    for (const p of meta.participants || []) {
+      const pObj = p as { id?: string; phoneNumber?: string; admin?: string | null };
+      if (!pObj.id) continue;
+      const candidatos = [normalizarNumero(pObj.id), normalizarNumero(pObj.phoneNumber)].filter(Boolean);
+      const souEu = candidatos.some((c) => mesmoNumero(meuNum, c) || (meuLid && c === meuLid));
+      if (souEu) {
+        souAdmin = pObj.admin === "admin" || pObj.admin === "superadmin";
+        continue; // nao marca a si mesmo
+      }
+      ids.push(pObj.id);
+    }
+    participantesCache.set(chave, { em: Date.now(), ids, souAdmin });
+    return { mentions: ids, souAdmin };
+  } catch {
+    return null;
+  }
+}
+
 function resumirInstancia(i: InstanciaWa) {
   return {
     id: i.id,
@@ -803,29 +840,39 @@ const server = http.createServer(async (req, res) => {
         ? destinoRaw
         : `${destinoRaw.replace(/\D/g, "")}@s.whatsapp.net`;
 
+      // @todos: marca todos os participantes (notifica ate quem silenciou o grupo).
+      // Se a lista de participantes nao vier, manda a mensagem normal mesmo assim.
+      const marcacao = body.marcar_todos === true && isJidGroup(jid) ? await marcacaoDeTodos(inst, jid) : null;
+      const extra = marcacao ? { mentions: marcacao.mentions, ...(marcacao.souAdmin ? { mentionAll: true } : {}) } : {};
+
       let sent;
       if (imagemBase64) {
         try {
           const limpo = imagemBase64.replace(/^data:image\/\w+;base64,/, "");
           const buf = Buffer.from(limpo, "base64");
-          sent = await inst.sock.sendMessage(jid, { image: buf, caption: texto });
+          sent = await inst.sock.sendMessage(jid, { image: buf, caption: texto, ...extra });
         } catch {
-          sent = await inst.sock.sendMessage(jid, { text: texto });
+          sent = await inst.sock.sendMessage(jid, { text: texto, ...extra });
         }
       } else if (imagemUrl && /^https?:\/\//i.test(imagemUrl)) {
         try {
           const foto = await baixarImagemSegura(imagemUrl);
           sent = foto
-            ? await inst.sock.sendMessage(jid, { image: foto, caption: texto })
-            : await inst.sock.sendMessage(jid, { text: texto });
+            ? await inst.sock.sendMessage(jid, { image: foto, caption: texto, ...extra })
+            : await inst.sock.sendMessage(jid, { text: texto, ...extra });
         } catch {
-          sent = await inst.sock.sendMessage(jid, { text: texto });
+          sent = await inst.sock.sendMessage(jid, { text: texto, ...extra });
         }
       } else {
-        sent = await inst.sock.sendMessage(jid, { text: texto });
+        sent = await inst.sock.sendMessage(jid, { text: texto, ...extra });
       }
       if (sent?.key?.id) lembrarId(enviadosIds, sent.key.id);
-      return responder(res, 200, { ok: true, id: sent?.key?.id || null, instancia: inst.id });
+      return responder(res, 200, {
+        ok: true,
+        id: sent?.key?.id || null,
+        instancia: inst.id,
+        marcados: marcacao ? marcacao.mentions.length : 0,
+      });
     }
 
     responder(res, 404, { erro: "Rota nao encontrada." });

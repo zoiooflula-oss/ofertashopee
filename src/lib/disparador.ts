@@ -415,7 +415,13 @@ export interface ResultadoDisparoGrupos {
 export async function dispararOfertaEmGrupos(
   ofertaId: string,
   destinosBrutos: string[],
-  opcoes: { instancia?: string; mensagemCustom?: string; ignorarTravas?: boolean } = {}
+  opcoes: {
+    instancia?: string;
+    mensagemCustom?: string;
+    ignorarTravas?: boolean;
+    /** Marca todo mundo do grupo (@todos). O texto vai como primeira linha da mensagem. */
+    marcarTodos?: string;
+  } = {}
 ): Promise<ResultadoDisparoGrupos | null> {
   const db = getDb();
   const oferta = db.prepare("SELECT * FROM ofertas WHERE id = ?").get(ofertaId) as Oferta | undefined;
@@ -423,7 +429,9 @@ export async function dispararOfertaEmGrupos(
   const marca = db.prepare("SELECT * FROM marcas WHERE id = ?").get(oferta.marca_id) as Marca | undefined;
   const templatePadrao =
     marca?.template_mensagem || "🔥 *{{titulo}}*\n\n💰 {{bloco_preco}}\n{{bloco_cupom}}\n\n🛒 {{link}}";
-  const mensagem = opcoes.mensagemCustom?.trim() || formatarMensagemOferta(oferta, templatePadrao);
+  const corpo = opcoes.mensagemCustom?.trim() || formatarMensagemOferta(oferta, templatePadrao);
+  const linhaTodos = opcoes.marcarTodos?.trim() || "";
+  const mensagem = linhaTodos ? `${linhaTodos}\n\n${corpo}` : corpo;
   const destinos = Array.from(new Set(destinosBrutos.map((d) => d.trim()).filter(Boolean)));
   const base = {
     mensagem,
@@ -485,6 +493,7 @@ export async function dispararOfertaEmGrupos(
           texto: mensagem,
           ...(opcoes.instancia ? { instancia: opcoes.instancia } : {}),
           ...(oferta.imagem_url ? { imagem_url: oferta.imagem_url } : {}),
+          ...(linhaTodos ? { marcar_todos: true } : {}),
         }),
       });
       const d = (await res.json().catch(() => ({}))) as { ok?: boolean; erro?: string };

@@ -23,6 +23,10 @@ export interface GrupoCadastrado {
   preco_min: number;
   preco_max: number;
   ativo: boolean;
+  /** @todos junto com a oferta: nunca, em horarios escolhidos ou sempre. */
+  todos_modo: "desligado" | "horarios" | "sempre";
+  todos_horarios: string[];
+  todos_texto: string;
   postadas_hoje: number;
   na_fila: number;
   descartadas: number;
@@ -185,6 +189,8 @@ function resumoDoGrupo(g: GrupoCadastrado, nomeNicho: (id: string) => string) {
   if (g.preco_min > 0 || g.preco_max > 0)
     partes.push(g.preco_max > 0 ? `de R$ ${g.preco_min || 0} a R$ ${g.preco_max}` : `a partir de R$ ${g.preco_min}`);
   partes.push(`${g.por_ciclo} a cada ${g.intervalo_envio_min} min`);
+  if (g.todos_modo === "sempre") partes.push("@todos em toda oferta");
+  if (g.todos_modo === "horarios" && g.todos_horarios?.length) partes.push(`@todos às ${g.todos_horarios.join(", ")}`);
   return partes.join(" · ");
 }
 
@@ -801,16 +807,25 @@ function Configurar(props: {
   const { grupo, nichos } = props;
   const [f, setF] = useState(grupo);
   const [salvando, setSalvando] = useState(false);
+  const [horarioNovo, setHorarioNovo] = useState("");
 
   useEffect(() => {
     if (props.aberto) setF(grupo);
   }, [props.aberto, grupo]);
 
+  const horarios = f.todos_horarios || [];
+  const adicionarHorario = () => {
+    const h = horarioNovo.trim();
+    if (!/^\d{2}:\d{2}$/.test(h) || horarios.includes(h)) return;
+    setF({ ...f, todos_horarios: [...horarios, h].sort() });
+    setHorarioNovo("");
+  };
+
   const lojasMarcadas = f.lojas.length ? f.lojas : LOJAS.map((l) => l.id);
   const numero = (v: string) => (v === "" ? 0 : Math.max(0, Number(v) || 0));
 
   return (
-    <Gaveta aberta={props.aberto} onFechar={props.aoFechar} titulo={`Configurar ${props.nome}`} subtitulo="Três perguntas. Depois é só salvar.">
+    <Gaveta aberta={props.aberto} onFechar={props.aoFechar} titulo={`Configurar ${props.nome}`} subtitulo="Algumas perguntas. Depois é só salvar.">
       <form
         className="space-y-5 pb-6"
         onSubmit={async (e) => {
@@ -825,6 +840,9 @@ function Configurar(props: {
             por_ciclo: Math.max(1, f.por_ciclo),
             intervalo_envio_min: Math.max(1, f.intervalo_envio_min),
             instancia: f.instancia,
+            todos_modo: f.todos_modo || "desligado",
+            todos_horarios: horarios,
+            todos_texto: f.todos_texto || "",
           });
           setSalvando(false);
         }}
@@ -954,8 +972,102 @@ function Configurar(props: {
           </label>
         </Pergunta>
 
+        <Pergunta
+          numero={4}
+          titulo="Chamar todo mundo com @todos?"
+          ajuda="Marca todos os participantes junto com a oferta. Notifica até quem silenciou o grupo. Use com moderação: em excesso, as pessoas saem do grupo ou denunciam."
+        >
+          <div className="space-y-2">
+            {(
+              [
+                { id: "desligado", nome: "Não marcar" },
+                { id: "horarios", nome: "Só nos horários que eu escolher" },
+                { id: "sempre", nome: "Em toda oferta" },
+              ] as const
+            ).map((o) => (
+              <label
+                key={o.id}
+                className={`flex h-12 cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-[15px] ${
+                  (f.todos_modo || "desligado") === o.id ? "border-tinta" : "border-linha-forte"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="todos_modo"
+                  checked={(f.todos_modo || "desligado") === o.id}
+                  onChange={() => setF({ ...f, todos_modo: o.id })}
+                  className="h-5 w-5 accent-[var(--wa-verde)]"
+                />
+                {o.nome}
+              </label>
+            ))}
+          </div>
+
+          {f.todos_modo === "horarios" && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm text-tinta-2">
+                A primeira oferta enviada depois de cada horário vai com @todos (uma vez por horário, todo dia).
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {horarios.length === 0 && <span className="text-sm text-tinta-2">Nenhum horário ainda.</span>}
+                {horarios.map((h) => (
+                  <span
+                    key={h}
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-linha-forte pl-3 pr-1 text-sm font-semibold text-tinta"
+                  >
+                    {h}
+                    <button
+                      type="button"
+                      aria-label={`Tirar ${h}`}
+                      onClick={() => setF({ ...f, todos_horarios: horarios.filter((x) => x !== h) })}
+                      className="grid h-7 w-7 place-items-center rounded-full hover:bg-rebaixo"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="time"
+                  value={horarioNovo}
+                  onChange={(e) => setHorarioNovo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      adicionarHorario();
+                    }
+                  }}
+                  className="campo !h-11 !w-32 text-center text-[15px]"
+                />
+                <button
+                  type="button"
+                  onClick={adicionarHorario}
+                  className="h-11 rounded-full border border-linha-forte px-4 text-sm font-semibold text-tinta hover:bg-rebaixo"
+                >
+                  Adicionar horário
+                </button>
+              </div>
+            </div>
+          )}
+
+          {f.todos_modo && f.todos_modo !== "desligado" && (
+            <label className="mt-4 block text-[15px] text-tinta">
+              Texto do chamado (vai na primeira linha)
+              <input
+                type="text"
+                maxLength={200}
+                value={f.todos_texto || ""}
+                placeholder="📢 @todos"
+                onChange={(e) => setF({ ...f, todos_texto: e.target.value })}
+                className="campo mt-1 !h-11 w-full text-[15px]"
+              />
+            </label>
+          )}
+        </Pergunta>
+
         {props.numerosDoGrupo.length > 1 && (
-          <Pergunta numero={4} titulo="Por qual WhatsApp enviar?" ajuda="Este grupo está em mais de um número seu.">
+          <Pergunta numero={5} titulo="Por qual WhatsApp enviar?" ajuda="Este grupo está em mais de um número seu.">
             <div className="space-y-2">
               {props.numerosDoGrupo.map((n) => (
                 <label

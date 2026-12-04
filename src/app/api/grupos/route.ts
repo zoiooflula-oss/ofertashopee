@@ -6,6 +6,7 @@ import {
   enviarDoGrupo,
   esteiraDoGrupo,
   esteiraUnica,
+  lerHorarios,
   listarGrupos,
   moverNaEsteira,
   removerGrupo,
@@ -76,6 +77,16 @@ export async function PATCH(req: Request) {
     preco_min: n("preco_min"),
     preco_max: n("preco_max"),
     ativo: typeof body.ativo === "boolean" ? body.ativo : undefined,
+    todos_modo:
+      body.todos_modo === "desligado" || body.todos_modo === "horarios" || body.todos_modo === "sempre"
+        ? body.todos_modo
+        : undefined,
+    todos_horarios: Array.isArray(body.todos_horarios)
+      ? body.todos_horarios.map(String)
+      : typeof body.todos_horarios === "string"
+        ? lerHorarios(body.todos_horarios)
+        : undefined,
+    todos_texto: typeof body.todos_texto === "string" ? body.todos_texto : undefined,
   });
   if (!grupo) return NextResponse.json({ ok: false, erro: "Grupo nao encontrado." }, { status: 404 });
   return NextResponse.json({ ok: true, grupo });

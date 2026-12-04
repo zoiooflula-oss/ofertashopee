@@ -8,6 +8,11 @@ import { formatarMensagemOferta } from "./parser";
 /** manual: a fila do grupo enche sozinha e voce manda. auto: manda sozinho no ritmo do grupo. */
 export type ModoGrupo = "manual" | "auto";
 
+/** @todos junto com a oferta: nunca, em horarios escolhidos (1 vez por horario) ou em toda oferta. */
+export type ModoTodos = "desligado" | "horarios" | "sempre";
+
+export const TEXTO_TODOS_PADRAO = "📢 @todos";
+
 export interface GrupoAuto {
   jid: string;
   nome: string;
@@ -27,6 +32,14 @@ export interface GrupoAuto {
   ativo: boolean;
   ultimo_envio: string;
   criado_em: string;
+  /** Quando marcar todo mundo do grupo junto com a oferta. */
+  todos_modo: ModoTodos;
+  /** Horarios "HH:MM" (modo horarios): a primeira oferta depois de cada horario vai com @todos. */
+  todos_horarios: string[];
+  /** Linha colocada no topo da mensagem quando marca todos. */
+  todos_texto: string;
+  /** Ultima vez que mandou com @todos (ISO). */
+  todos_ultimo: string;
 }
 
 interface LinhaGrupo {
@@ -44,6 +57,10 @@ interface LinhaGrupo {
   ativo: number;
   ultimo_envio: string;
   criado_em: string;
+  todos_modo: string;
+  todos_horarios: string;
+  todos_texto: string;
+  todos_ultimo: string;
 }
 
 /** Status de uma oferta na esteira de UM grupo. */
@@ -74,6 +91,10 @@ export function getDbGrupos() {
     "ALTER TABLE grupos_auto ADD COLUMN preco_max REAL NOT NULL DEFAULT 0",
     "ALTER TABLE grupos_auto ADD COLUMN intervalo_envio_min INTEGER NOT NULL DEFAULT 5",
     "ALTER TABLE grupos_auto ADD COLUMN ultimo_envio TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE grupos_auto ADD COLUMN todos_modo TEXT NOT NULL DEFAULT 'desligado'",
+    "ALTER TABLE grupos_auto ADD COLUMN todos_horarios TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE grupos_auto ADD COLUMN todos_texto TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE grupos_auto ADD COLUMN todos_ultimo TEXT NOT NULL DEFAULT ''",
   ]) {
     try {
       db.exec(sql);
@@ -204,7 +225,47 @@ function paraGrupo(l: LinhaGrupo): GrupoAuto {
     ativo: Boolean(l.ativo),
     ultimo_envio: l.ultimo_envio || "",
     criado_em: l.criado_em,
+    todos_modo: l.todos_modo === "horarios" || l.todos_modo === "sempre" ? l.todos_modo : "desligado",
+    todos_horarios: lerHorarios(l.todos_horarios || ""),
+    todos_texto: (l.todos_texto || "").trim() || TEXTO_TODOS_PADRAO,
+    todos_ultimo: l.todos_ultimo || "",
   };
+}
+
+/** "9:00, 12:30 18:00" -> ["09:00", "12:30", "18:00"] (validos, sem repetir, em ordem). */
+export function lerHorarios(bruto: string | string[]): string[] {
+  const partes = Array.isArray(bruto) ? bruto : bruto.split(/[\s,;]+/);
+  const ok = new Set<string>();
+  for (const p of partes) {
+    const m = /^(\d{1,2})[:h](\d{2})?$/i.exec(String(p).trim());
+    if (!m) continue;
+    const h = Number(m[1]);
+    const min = Number(m[2] || 0);
+    if (h > 23 || min > 59) continue;
+    ok.add(`${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`);
+  }
+  return Array.from(ok).sort();
+}
+
+/**
+ * A proxima oferta deste grupo deve ir com @todos?
+ * - sempre: sim.
+ * - horarios: sim se ja passou um horario de hoje e ainda nao marcou todos depois dele
+ *   (no maximo uma vez por horario; se varios horarios passaram sem envio, marca uma vez so).
+ */
+export function deveMarcarTodos(g: GrupoAuto, agora = Date.now()): boolean {
+  if (g.todos_modo === "sempre") return true;
+  if (g.todos_modo !== "horarios" || g.todos_horarios.length === 0) return false;
+  const meiaNoite = Date.parse(inicioDoDiaISO());
+  let ultimoHorario = 0;
+  for (const h of g.todos_horarios) {
+    const [hh, mm] = h.split(":").map(Number);
+    const em = meiaNoite + (hh * 60 + mm) * 60_000;
+    if (em <= agora && em > ultimoHorario) ultimoHorario = em;
+  }
+  if (!ultimoHorario) return false;
+  const ultimaMarcacao = g.todos_ultimo ? Date.parse(g.todos_ultimo) : 0;
+  return !(ultimaMarcacao >= ultimoHorario);
 }
 
 export function listarGrupos(): GrupoAuto[] {
@@ -246,6 +307,9 @@ export function atualizarGrupo(
       | "preco_min"
       | "preco_max"
       | "ativo"
+      | "todos_modo"
+      | "todos_horarios"
+      | "todos_texto"
     >
   >
 ): GrupoAuto | null {
@@ -272,10 +336,18 @@ export function atualizarGrupo(
     preco_min: num(parcial.preco_min ?? atual.preco_min, atual.preco_min),
     preco_max: num(parcial.preco_max ?? atual.preco_max, atual.preco_max),
     ativo: parcial.ativo !== undefined ? parcial.ativo : atual.ativo,
+    todos_modo:
+      parcial.todos_modo === "desligado" || parcial.todos_modo === "horarios" || parcial.todos_modo === "sempre"
+        ? parcial.todos_modo
+        : atual.todos_modo,
+    todos_horarios: parcial.todos_horarios !== undefined ? lerHorarios(parcial.todos_horarios) : atual.todos_horarios,
+    todos_texto:
+      parcial.todos_texto !== undefined ? parcial.todos_texto.trim().slice(0, 200) || TEXTO_TODOS_PADRAO : atual.todos_texto,
   };
   db.prepare(
     `UPDATE grupos_auto SET nome = ?, instancia = ?, nichos = ?, modo = ?, desconto_min = ?, por_ciclo = ?,
-       intervalo_envio_min = ?, lojas = ?, preco_min = ?, preco_max = ?, ativo = ? WHERE jid = ?`
+       intervalo_envio_min = ?, lojas = ?, preco_min = ?, preco_max = ?, ativo = ?,
+       todos_modo = ?, todos_horarios = ?, todos_texto = ? WHERE jid = ?`
   ).run(
     novo.nome,
     novo.instancia,
@@ -288,6 +360,9 @@ export function atualizarGrupo(
     novo.preco_min,
     novo.preco_max,
     Number(novo.ativo),
+    novo.todos_modo,
+    novo.todos_horarios.join(","),
+    novo.todos_texto,
     jid
   );
   if (parcial.nichos !== undefined) ligarFontesDosNichos(novo.nichos);
@@ -555,13 +630,21 @@ async function enviarUma(
 
   // Mesmo caminho no modo teste e no de verdade: confere link e tag, aplica as travas e,
   // no modo teste, so registra como simulado.
-  const r = await dispararOfertaEmGrupos(ofertaId, [g.jid], { instancia: g.instancia || undefined });
+  const marcarTodos = deveMarcarTodos(g);
+  const r = await dispararOfertaEmGrupos(ofertaId, [g.jid], {
+    instancia: g.instancia || undefined,
+    ...(marcarTodos ? { marcarTodos: g.todos_texto } : {}),
+  });
   if (!r) {
     marcar("descartada", "Oferta apagada");
     return { ok: false, parar: false, detalhe: "Oferta nao encontrada." };
   }
   if (r.enviados) {
     marcar("enviada");
+    if (marcarTodos) {
+      db.prepare("UPDATE grupos_auto SET todos_ultimo = ? WHERE jid = ?").run(new Date().toISOString(), g.jid);
+      g.todos_ultimo = new Date().toISOString(); // a proxima da mesma rodada ja sai sem @todos
+    }
     return { ok: true, parar: false, detalhe: r.detalhe };
   }
   if (r?.status === "erro" && /link oficial/i.test(r.detalhe)) {
