@@ -24,6 +24,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   isJidGroup,
   S_WHATSAPP_NET,
   useMultiFileAuthState,
@@ -530,15 +531,40 @@ function comPrazo<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
   ]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Versao do WhatsApp Web usada na conexao. O WhatsApp recusa versoes antigas ("Connection Failure"
+ * antes do QR), entao busca a atual direto do WhatsApp Web; a lista do Baileys fica de reserva.
+ * Guarda por 6h e, se tudo falhar, reaproveita a ultima que deu certo.
+ */
+let versaoWa: { v: [number, number, number]; em: number } | null = null;
+async function versaoWhatsApp(): Promise<[number, number, number] | undefined> {
+  if (versaoWa && Date.now() - versaoWa.em < 6 * 60 * 60_000) return versaoWa.v;
+  for (const buscar of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    const r = await buscar({}).catch(() => null);
+    if (r?.isLatest && Array.isArray(r.version) && r.version.length === 3) {
+      versaoWa = { v: r.version as [number, number, number], em: Date.now() };
+      console.log(`[whatsapp] versao do WhatsApp Web: ${versaoWa.v.join(".")}`);
+      return versaoWa.v;
+    }
+  }
+  console.log("[whatsapp] nao consegui buscar a versao atual do WhatsApp Web; usando a ultima conhecida.");
+  return versaoWa?.v;
+}
+
 async function conectarInstancia(id = "principal", nome?: string) {
   const inst = criarRegistroInstancia(id, nome);
   await salvarInstancias();
   if (inst.iniciando || (inst.sock && inst.estado !== "desconectado")) return inst;
   inst.iniciando = true;
+  // Pedido manual (botao Gerar QR) passa na frente da reconexao agendada
+  if (inst.reconexao) {
+    clearTimeout(inst.reconexao);
+    inst.reconexao = null;
+  }
   try {
     await fs.mkdir(inst.sessaoDir, { recursive: true });
     const { state, saveCreds } = await useMultiFileAuthState(inst.sessaoDir);
-    const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+    const version = await versaoWhatsApp();
 
     const s = makeWASocket({
       ...(version ? { version } : {}),
@@ -596,6 +622,15 @@ async function conectarInstancia(id = "principal", nome?: string) {
         }
         inst.estado = "reconectando";
         inst.qrDataUrl = null;
+        // Sessao que nunca leu o QR (sem creds.me): nao fica em "reconectando" para sempre.
+        // Limpa e volta para "desconectado"; o botao Gerar QR comeca do zero.
+        if (!state.creds.me && code !== DisconnectReason.restartRequired) {
+          console.log(`[whatsapp:${inst.id}] ${agora()} ${motivo} antes de ler o QR (codigo ${code ?? "?"}). Clique em Gerar QR de novo.`);
+          await fs.rm(inst.sessaoDir, { recursive: true, force: true }).catch(() => {});
+          inst.estado = "desconectado";
+          inst.tentativas = 0;
+          return;
+        }
         if (fsSync.existsSync(path.join(inst.sessaoDir, "creds.json"))) {
           // Reiniciar pedido pelo WhatsApp e normal (logo depois do QR): volta na hora
           if (code === DisconnectReason.restartRequired) {
