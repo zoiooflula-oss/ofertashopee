@@ -93,21 +93,12 @@ export async function GET(req: Request) {
     } catch {
       erros.push("Não consegui falar com o seu GitHub (internet ou login).");
     }
-    let temAutor = false;
-    try {
-      temAutor = (await git(["remote"])).split(/\r?\n/).includes("autor");
-      if (temAutor) await git(["fetch", "--quiet", "autor"], 45_000);
-    } catch {
-      erros.push("Não consegui falar com o GitHub do autor original.");
-    }
+    // OD Oferta e uma distribuicao propria: as atualizacoes vem so do seu GitHub
     const doSeuGithub = await novidades("origin/main");
-    const doAutor = temAutor ? await novidades("autor/main") : [];
     resposta.verificacao = {
       em: new Date().toISOString(),
       do_seu_github: doSeuGithub,
-      do_autor: doAutor,
-      total: doSeuGithub.length + doAutor.length,
-      autor_configurado: temAutor,
+      total: doSeuGithub.length,
       erros,
     };
   }
@@ -135,7 +126,7 @@ export async function POST() {
   }
 
   // Janela propria ("start"): continua viva quando o atualizador desligar este servidor
-  const linha = `/d /c start "Pega Oferta - atualizando" powershell -NoProfile -ExecutionPolicy Bypass -File "${SCRIPT}" -Automatico`;
+  const linha = `/d /c start "OD Oferta - atualizando" powershell -NoProfile -ExecutionPolicy Bypass -File "${SCRIPT}" -Automatico`;
   // Ambiente limpo: as variaveis do servidor em producao (NODE_ENV, __NEXT_PRIVATE_*...) quebram o
   // "npm install" e o "next build" que o atualizador roda.
   const env: Record<string, string | undefined> = {};

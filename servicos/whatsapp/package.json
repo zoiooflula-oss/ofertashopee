@@ -1,8 +1,8 @@
 {
-  "name": "pega-oferta-whatsapp",
+  "name": "od-oferta-whatsapp",
   "version": "0.1.0",
   "private": true,
-  "description": "Servico local de WhatsApp por QR Code (Baileys) com disparo e espelhamento de grupos para o pega-oferta",
+  "description": "Servico local de WhatsApp por QR Code (Baileys) com disparo e espelhamento de grupos para o OD Oferta",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",

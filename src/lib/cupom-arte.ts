@@ -381,7 +381,7 @@ export async function renderizarArteCupomPng(params: {
     const rodapeY = cardY + cardH - 64;
     const logoSrc = params.logoProjetoDataUrl?.trim() || obterLogoProjetoPadraoDataUrl();
     const projImg = await carregarImagem(logoSrc);
-    const arrobaTxt = (params.arroba || "@pegaoferta").trim();
+    const arrobaTxt = (params.arroba || "@odoferta").trim();
 
     ctx.font = "700 34px system-ui, -apple-system, 'Segoe UI', sans-serif";
     const textW = arrobaTxt ? ctx.measureText(arrobaTxt).width : 0;

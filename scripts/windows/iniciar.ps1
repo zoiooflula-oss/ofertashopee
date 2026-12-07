@@ -1,10 +1,28 @@
-﻿# Liga o Pega Oferta em modo de producao e abre o painel no navegador.
+﻿# Liga o OD Oferta em modo de producao e abre o painel no navegador.
 param([switch]$SemNavegador)
 
 . (Join-Path $PSScriptRoot "comum.ps1")
-$Host.UI.RawUI.WindowTitle = "Pega Oferta - rodando (nao feche esta janela)"
+$Host.UI.RawUI.WindowTitle = "OD Oferta - rodando (nao feche esta janela)"
 
-Escrever-Titulo "PEGA OFERTA  |  Iniciando"
+Escrever-Titulo "OD OFERTA  |  Iniciando"
+
+# Troca de nome (Pega Oferta -> OD Oferta): o atalho antigo de "iniciar com o Windows" apontava
+# para "Iniciar Pega Oferta.bat", que nao existe mais. Recria com o nome novo, uma vez so.
+try {
+  $startup = [Environment]::GetFolderPath("Startup")
+  $antigo = Join-Path $startup "Pega Oferta.lnk"
+  if (Test-Path $antigo) {
+    $sh = New-Object -ComObject WScript.Shell
+    $lnk = $sh.CreateShortcut((Join-Path $startup "OD Oferta.lnk"))
+    $lnk.TargetPath = Join-Path $Raiz "Iniciar OD Oferta.bat"
+    $lnk.WorkingDirectory = $Raiz
+    $lnk.WindowStyle = 7
+    $lnk.Description = "Liga o OD Oferta"
+    $lnk.Save()
+    Remove-Item $antigo -Force
+    Ok "Atalho de iniciar com o Windows atualizado para o OD Oferta."
+  }
+} catch { }
 
 try {
   Conferir-Node

@@ -34,7 +34,7 @@ export function getDbAuth() {
       CREATE TABLE IF NOT EXISTS usuarios (
         id TEXT PRIMARY KEY,
         nome TEXT NOT NULL,
-        operacao TEXT NOT NULL DEFAULT 'Pega Oferta',
+        operacao TEXT NOT NULL DEFAULT 'OD Oferta',
         email TEXT NOT NULL UNIQUE,
         senha_hash TEXT NOT NULL,
         criado_em TEXT NOT NULL
@@ -145,7 +145,7 @@ export function criarContaInicial(dados: {
   const db = getDbAuth();
   const id = gerarId("usr");
   const email = dados.email.trim().toLowerCase();
-  const operacao = dados.operacao.trim() || "Pega Oferta";
+  const operacao = dados.operacao.trim() || "OD Oferta";
   const nome = dados.nome.trim() || "Dono";
   const criadoEm = new Date().toISOString();
 

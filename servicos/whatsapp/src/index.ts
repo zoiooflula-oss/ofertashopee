@@ -1,5 +1,5 @@
 /**
- * Servico local de WhatsApp do pega-oferta (Baileys por QR Code) - v3.0 Multi-Instancia
+ * Servico local de WhatsApp do OD Oferta (Baileys por QR Code) - v3.0 Multi-Instancia
  *
  * - Suporta multiplas contas/numeros de WhatsApp simultaneos ("principal" em .sessao/, extras em .sessao-<id>/)
  * - Cache de grupos em memoria por instancia (TTL 5 min + pre-aquecimento ao conectar) -> abertura instantanea!
@@ -570,7 +570,7 @@ async function conectarInstancia(id = "principal", nome?: string) {
       ...(version ? { version } : {}),
       auth: state,
       logger,
-      browser: Browsers.macOS(`pega-oferta-${inst.id}`),
+      browser: Browsers.macOS(`od-oferta-${inst.id}`),
       markOnlineOnConnect: false,
       syncFullHistory: false,
     });
@@ -1084,7 +1084,7 @@ process.on("uncaughtException", (e) => {
 carregarInstanciasSalvas();
 
 server.listen(PORT, HOST, () => {
-  console.log(`[pega-oferta/whatsapp] ouvindo em http://${HOST}:${PORT} (multi-instancia)`);
+  console.log(`[od-oferta/whatsapp] ouvindo em http://${HOST}:${PORT} (multi-instancia)`);
   for (const inst of instancias.values()) {
     if (fsSync.existsSync(path.join(inst.sessaoDir, "creds.json"))) {
       console.log(`[whatsapp:${inst.id}] sessao encontrada, reconectando automaticamente...`);

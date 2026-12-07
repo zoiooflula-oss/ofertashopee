@@ -1,8 +1,7 @@
-﻿# Atualiza o Pega Oferta sem perder nada:
+﻿# Atualiza o OD Oferta sem perder nada:
 #  1. para o sistema e faz backup do banco
-#  2. baixa o que estiver no SEU repositorio (origin)
-#  3. junta as novidades do autor original (remote "autor") com as suas melhorias
-#  4. reinstala, refaz o build, envia para o seu GitHub e liga o sistema de novo
+#  2. baixa a versao mais nova do SEU repositorio (origin) -- o OD Oferta e uma distribuicao propria
+#  3. reinstala, refaz o build, envia ajustes locais para o seu GitHub e liga o sistema de novo
 #
 # -Automatico: chamado pelo botao "Atualizar sistema" do painel. Nao pergunta nada e
 # liga o sistema de novo no fim. O andamento fica em dados\atualizacao.json (o painel le).
@@ -28,9 +27,9 @@ Gravar-Status "rodando" "Comecando"
 # Registro completo desta atualizacao (para descobrir o motivo se algo falhar)
 $ArquivoLog = Join-Path $Raiz "dados\atualizacao.log"
 try { Start-Transcript -Path $ArquivoLog -Force | Out-Null } catch { }
-$Host.UI.RawUI.WindowTitle = "Pega Oferta - atualizando"
+$Host.UI.RawUI.WindowTitle = "OD Oferta - atualizando"
 
-Escrever-Titulo "PEGA OFERTA  |  Atualizacao"
+Escrever-Titulo "OD OFERTA  |  Atualizacao"
 
 $estavaRodando = $false
 try {
@@ -60,40 +59,18 @@ try {
 
   $antes = Commit-Atual
 
-  # Remote do autor original
-  $remotes = git remote
-  if ($remotes -notcontains "autor") {
-    git remote add autor $RepoAutor
-    Ok "Ligado ao repositorio do autor original."
-  }
-
   Gravar-Status "rodando" "Baixando do seu GitHub"
-  Passo "Baixando a versao salva no seu GitHub..."
+  Passo "Baixando a versao mais nova do seu GitHub..."
   git pull --no-edit origin main
   if ($LASTEXITCODE -ne 0) { throw "Nao consegui baixar do seu GitHub (internet ou login)." }
-
-  Passo "Buscando novidades do autor original..."
-  git fetch autor
-  if ($LASTEXITCODE -ne 0) { throw "Nao consegui falar com o GitHub do autor (internet)." }
-
-  $novidades = git log --oneline "HEAD..autor/main"
+  $novidades = git log --oneline "$antes..HEAD"
   if ($novidades) {
     Write-Host ""
-    Write-Host "  Novidades do autor:" -ForegroundColor White
+    Write-Host "  Novidades:" -ForegroundColor White
     $novidades | ForEach-Object { Write-Host "     - $_" }
     Write-Host ""
-    git merge --no-edit autor/main
-    if ($LASTEXITCODE -ne 0) {
-      git merge --abort
-      Falha "As novidades do autor mexem nos mesmos trechos das suas melhorias."
-      Gravar-Status "erro" "Juntando novidades do autor" "As novidades do autor mexem nos mesmos trechos das suas melhorias. Nada foi alterado. Peca ao Claude: 'junte as atualizacoes do autor no pega-oferta'."
-      Write-Host "     NADA foi alterado: o sistema continua na versao anterior."
-      Write-Host "     Peca ao Claude: 'junte as atualizacoes do autor no pega-oferta'."
-      throw "conflito"
-    }
-    Ok "Novidades do autor juntadas com as suas melhorias."
   } else {
-    Ok "Voce ja tem todas as novidades do autor."
+    Ok "Voce ja estava com a versao mais nova."
   }
 
   $depois = Commit-Atual
@@ -106,7 +83,7 @@ try {
     Garantir-Build
   }
 
-  # Envia o que este computador tem e o seu GitHub ainda nao (novidades do autor ou ajustes feitos aqui)
+  # Envia o que este computador tem e o seu GitHub ainda nao (ajustes feitos aqui)
   $naoEnviados = git rev-list --count "origin/main..HEAD"
   if ([int]"$naoEnviados" -gt 0) {
     Passo "Salvando a versao nova no seu GitHub..."
@@ -134,7 +111,7 @@ try { Stop-Transcript | Out-Null } catch { }
 if ($Automatico) {
   # Veio do painel: liga de novo sozinho (ele estava ligado quando o botao foi apertado)
   Passo "Ligando o sistema de novo..."
-  Start-Process -FilePath (Join-Path $Raiz "Iniciar Pega Oferta.bat") -ArgumentList "-SemNavegador" -WorkingDirectory $Raiz -WindowStyle Minimized
+  Start-Process -FilePath $Lancador -ArgumentList "-SemNavegador" -WorkingDirectory $Raiz -WindowStyle Minimized
   Start-Sleep -Seconds 3
   exit 0
 }
@@ -142,5 +119,5 @@ if ($Automatico) {
 Write-Host ""
 $resp = Read-Host "  Ligar o sistema agora? (S/N)"
 if ($resp -match "^[sS]") {
-  Start-Process -FilePath (Join-Path $Raiz "Iniciar Pega Oferta.bat") -WorkingDirectory $Raiz
+  Start-Process -FilePath $Lancador -WorkingDirectory $Raiz
 }

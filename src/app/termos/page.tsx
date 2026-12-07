@@ -6,7 +6,7 @@ import { TERMOS_VERSAO, lerTermosMarkdown, termosAceitos } from "@/lib/termos";
 import { AceitarTermos } from "./aceitar";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Termos de uso · pega-oferta" };
+export const metadata: Metadata = { title: "Termos de uso · OD Oferta" };
 
 /** Negrito e `codigo` dentro de uma linha do TERMOS.md. */
 function inline(texto: string): ReactNode[] {

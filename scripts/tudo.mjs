@@ -77,7 +77,7 @@ if (producao && !fs.existsSync(path.join(raiz, ".next", "BUILD_ID"))) {
 }
 
 console.log(
-  `[tudo] Subindo pega-oferta ${producao ? "(PRODUCAO)" : "(desenvolvimento)"}: Web + WhatsApp QR + Coletor 20s + Piloto Automatico...`
+  `[tudo] Subindo OD Oferta ${producao ? "(PRODUCAO)" : "(desenvolvimento)"}: Web + WhatsApp QR + Coletor 20s + Piloto Automatico...`
 );
 subir("web", "npm", ["run", producao ? "start" : "dev"], raiz);
 

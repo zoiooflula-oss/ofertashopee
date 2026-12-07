@@ -1,10 +1,10 @@
-﻿# Restaura o historico exportado de outro computador (arquivo historico-pega-oferta-*.zip).
+﻿# Restaura o historico exportado de outro computador (arquivo historico-od-oferta-*.zip).
 param([string]$Arquivo)
 
 . (Join-Path $PSScriptRoot "comum.ps1")
-$Host.UI.RawUI.WindowTitle = "Pega Oferta - importar historico"
+$Host.UI.RawUI.WindowTitle = "OD Oferta - importar historico"
 
-Escrever-Titulo "PEGA OFERTA  |  Importar historico"
+Escrever-Titulo "OD OFERTA  |  Importar historico"
 
 try {
   Conferir-Node
@@ -12,19 +12,19 @@ try {
   if (-not $Arquivo) {
     Add-Type -AssemblyName System.Windows.Forms
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
-    $dlg.Title = "Escolha o arquivo historico-pega-oferta-....zip"
-    $dlg.Filter = "Historico do Pega Oferta (*.zip)|*.zip"
+    $dlg.Title = "Escolha o arquivo historico-od-oferta-....zip"
+    $dlg.Filter = "Historico do OD Oferta (*.zip)|*.zip"
     $dlg.InitialDirectory = [Environment]::GetFolderPath("Desktop")
     if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { throw "Nenhum arquivo escolhido." }
     $Arquivo = $dlg.FileName
   }
   if (-not (Test-Path $Arquivo)) { throw "Arquivo nao encontrado: $Arquivo" }
 
-  $temp = Join-Path $env:TEMP ("pega-oferta-import-" + (Get-Date -Format "yyyyMMddHHmmss"))
+  $temp = Join-Path $env:TEMP ("od-oferta-import-" + (Get-Date -Format "yyyyMMddHHmmss"))
   Expand-Archive -Path $Arquivo -DestinationPath $temp -Force
   if (-not (Test-Path (Join-Path $temp "dados\pega-oferta.db"))) {
     Remove-Item $temp -Recurse -Force
-    throw "Esse arquivo nao parece um historico do Pega Oferta (falta dados\pega-oferta.db)."
+    throw "Esse arquivo nao parece um historico do OD Oferta (falta dados\pega-oferta.db)."
   }
 
   if (Parar-Sistema) { Ok "Sistema parado." }
@@ -64,7 +64,7 @@ try {
   Write-Host ""
   $resp = Read-Host "  Ligar o sistema agora? (S/N)"
   if ($resp -match "^[sS]") {
-    Start-Process -FilePath (Join-Path $Raiz "Iniciar Pega Oferta.bat") -WorkingDirectory $Raiz
+    Start-Process -FilePath (Join-Path $Raiz "Iniciar OD Oferta.bat") -WorkingDirectory $Raiz
   }
   exit 0
 } catch {

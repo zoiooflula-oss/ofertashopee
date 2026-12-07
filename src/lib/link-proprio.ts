@@ -97,8 +97,8 @@ export async function testarLinkProprio(): Promise<{ ok: boolean; detalhe: strin
     const texto = (await res.text().catch(() => "")).trim();
     r =
       texto === "pega-ok"
-        ? { ok: true, detalhe: "O endereço abre na internet e chega no seu pega." }
-        : { ok: false, detalhe: `O endereço respondeu ${res.status}, mas não é o seu pega. Confira se o túnel ou o proxy apontam para a porta do painel.` };
+        ? { ok: true, detalhe: "O endereço abre na internet e chega no seu OD Oferta." }
+        : { ok: false, detalhe: `O endereço respondeu ${res.status}, mas não é o seu OD Oferta. Confira se o túnel ou o proxy apontam para a porta do painel.` };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     r = { ok: false, detalhe: /timeout|abort/i.test(msg) ? "O endereço não respondeu em 10 segundos. O túnel está ligado?" : "Não deu para abrir o endereço. Confira o domínio e se o túnel está ligado." };

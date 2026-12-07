@@ -1,4 +1,4 @@
-# Extensao Chrome — pega-oferta (1 clique)
+# Extensao Chrome — OD Oferta (1 clique)
 
 Capture qualquer oferta direto da pagina da Amazon, Mercado Livre, Shopee, AliExpress ou Magalu sem copiar link nem trocar tag manualmente.
 

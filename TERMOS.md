@@ -1,12 +1,12 @@
-# Termos de uso do pega-oferta
+# Termos de uso do OD Oferta
 
 Versão de 29 de novembro de 2026.
 
-Ao instalar ou usar o pega-oferta, você concorda com estes termos. Se não concordar, não use o software.
+Ao instalar ou usar o OD Oferta, você concorda com estes termos. Se não concordar, não use o software.
 
-## 1. O que é o pega-oferta
+## 1. O que é o OD Oferta
 
-O pega-oferta é um **software livre** (licença MIT) que você instala e roda **no seu próprio computador ou servidor**. O autor do projeto **não opera, não hospeda e não tem acesso** à sua instalação, aos seus grupos, às suas contas, aos seus contatos ou às mensagens que você envia. Cada instalação é independente e controlada só por quem a instalou.
+O OD Oferta é um **software livre** (licença MIT) que você instala e roda **no seu próprio computador ou servidor**. O autor do projeto **não opera, não hospeda e não tem acesso** à sua instalação, aos seus grupos, às suas contas, aos seus contatos ou às mensagens que você envia. Cada instalação é independente e controlada só por quem a instalou.
 
 O projeto não tem vínculo, parceria ou autorização de nenhuma loja, rede de afiliados, agregador de ofertas, rede social ou aplicativo de mensagens citado no software ou na documentação. As marcas citadas pertencem aos seus donos.
 
@@ -22,7 +22,7 @@ Tudo o que sai da sua instalação é **responsabilidade sua**, como se você ti
 
 ## 3. Fontes de sites de terceiros
 
-O pega-oferta consegue ler páginas públicas de sites de terceiros, como agregadores de ofertas. Essas fontes **vêm desligadas** e só funcionam se você as ligar.
+O OD Oferta consegue ler páginas públicas de sites de terceiros, como agregadores de ofertas. Essas fontes **vêm desligadas** e só funcionam se você as ligar.
 
 Ao ligar uma fonte de terceiro, você declara que:
 

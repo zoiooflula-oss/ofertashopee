@@ -86,7 +86,7 @@ export async function GET() {
     for (const item of itens) {
       if (item.isFile()) {
         const dados = await fs.readFile(path.join(dir, item.name));
-        arquivos.push({ nome: `pega-oferta-extensao/${item.name}`, dados });
+        arquivos.push({ nome: `od-oferta-extensao/${item.name}`, dados });
       }
     }
 
@@ -95,7 +95,7 @@ export async function GET() {
       status: 200,
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": 'attachment; filename="pega-oferta-extensao-chrome.zip"',
+        "Content-Disposition": 'attachment; filename="od-oferta-extensao-chrome.zip"',
         "Content-Length": String(zip.length),
       },
     });

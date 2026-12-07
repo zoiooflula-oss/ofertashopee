@@ -1,5 +1,5 @@
 // Recuperar acesso ao painel quando a senha foi esquecida.
-// Roda SO no computador/servidor onde o pega-oferta esta instalado: npm run resetar-conta
+// Roda SO no computador/servidor onde o OD Oferta esta instalado: npm run resetar-conta
 // Apaga apenas o login. Tags, conexoes, ofertas e WhatsApp continuam salvos.
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 
 const dbPath = path.join(process.env.PEGA_DADOS_DIR || path.join(process.cwd(), "dados"), "pega-oferta.db");
 if (!fs.existsSync(dbPath)) {
-  console.error(`Banco nao encontrado em ${dbPath}. Rode este comando na pasta do pega-oferta.`);
+  console.error(`Banco nao encontrado em ${dbPath}. Rode este comando na pasta do OD Oferta.`);
   process.exit(1);
 }
 

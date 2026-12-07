@@ -7,7 +7,7 @@ import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "pega-oferta — Motor open-source de grupos de ofertas",
+  title: "OD Oferta — Ofertas no automático para seus grupos",
   description:
     "Garimpe ofertas, limpe textos, troque o link pela sua tag de afiliado, barre repetidas e dispare no Telegram, WhatsApp e vitrine web.",
 };

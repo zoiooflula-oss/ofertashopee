@@ -457,7 +457,7 @@ export default function FontesPage() {
                   Fontes de sites de terceiros {terceirosLiberadas ? "· ligadas" : "· desligadas"}
                 </h2>
                 <p className="mt-1 text-sm text-tinta-2">
-                  As fontes por nicho e as fontes gerais leem ofertas públicas de agregadores, que não têm parceria com o pega-oferta.{" "}
+                  As fontes por nicho e as fontes gerais leem ofertas públicas de agregadores, que não têm parceria com o OD Oferta.{" "}
                   {terceirosLiberadas
                     ? "Você confirmou que respeita os termos de uso desses sites. Se algum deles não permitir, desligue aqui."
                     : "Enquanto estiverem desligadas, essas fontes não coletam nada, mesmo marcadas como ativas."}

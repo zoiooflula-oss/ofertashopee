@@ -716,7 +716,7 @@ async function coletarTelegramPublico(fonte: Fonte, marca: Marca, canal: string)
   try {
     const resposta = await fetchSeguro(urlPreviaTelegram(canal), {
       signal: AbortSignal.timeout(10_000),
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; pega-oferta)", Accept: "text/html" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; od-oferta)", Accept: "text/html" },
     });
     if (!resposta.ok) {
       res.erro = `HTTP ${resposta.status} ao ler o canal do Telegram.`;
@@ -859,7 +859,7 @@ export async function coletarFonteRss(fonte: Fonte): Promise<ResultadoColeta> {
     const response = await fetchSeguro(fonte.url, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "pega-oferta/1.0 (+https://github.com/pega-oferta)",
+        "User-Agent": "od-oferta/1.0",
         Accept: "application/rss+xml, application/xml, text/xml, */*",
       },
     });

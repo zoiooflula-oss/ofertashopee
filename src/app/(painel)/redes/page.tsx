@@ -167,7 +167,7 @@ export default function OutrasRedesPage() {
                 {[
                   ["Crie uma conta grátis no Buffer", "Em buffer.com, conecte o Instagram (conta Profissional), X, Threads e as outras redes que quiser."],
                   ["Gere a chave da API", "No Buffer, abra Settings e depois API. Marque a permissão de enviar imagens (assets)."],
-                  ["Cole a chave aqui", "O pega confere na hora e lista seus canais. Tem mais de 3 redes? Some outra conta grátis depois."],
+                  ["Cole a chave aqui", "O OD Oferta confere na hora e lista seus canais. Tem mais de 3 redes? Some outra conta grátis depois."],
                 ].map(([t, d], i) => (
                   <li key={t} className="flex gap-3">
                     <span className="num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--sec-redes-bg)] text-xs font-bold text-[var(--sec-redes-fg)]">
@@ -236,7 +236,7 @@ export default function OutrasRedesPage() {
               <span>
                 <strong className="block text-sm">Modo teste ligado</strong>
                 {confirmarReal
-                  ? "Vale para o pega inteiro: WhatsApp e redes passam a publicar de verdade."
+                  ? "Vale para o OD Oferta inteiro: WhatsApp e redes passam a publicar de verdade."
                   : "Os posts ficam só simulados. Nada sai nas redes."}
               </span>
             </p>

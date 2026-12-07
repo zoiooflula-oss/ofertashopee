@@ -307,10 +307,10 @@ export function Sidebar({
   modoTeste,
   temTagReal = true,
   waNumero = null,
-  nomeOperacao = "Pega Oferta",
+  nomeOperacao = "OD Oferta",
   desejosMatch = 0,
   monitoresAtingidos = 0,
-  arrobaMarca = "@pegaoferta",
+  arrobaMarca = "@odoferta",
   logoUrl = "",
 }: SidebarProps) {
   const pathname = usePathname();
@@ -502,7 +502,7 @@ export function Sidebar({
         className="pointer-events-none absolute inset-0 -z-10 bg-superficie/92 backdrop-blur-md"
       />
 
-      {/* Topo: robô + pega-oferta + subtítulo + botão de lua */}
+      {/* Topo: robô + OD Oferta + subtítulo + botão de lua */}
       <div
         className={`flex h-[70px] shrink-0 items-center ${
           mini ? "justify-center px-0" : "justify-between px-4"
@@ -521,7 +521,7 @@ export function Sidebar({
           {!mini && (
             <span className="min-w-0">
               <span className="display block truncate text-[18px] font-extrabold leading-none tracking-[-0.03em] text-tinta">
-                pega-oferta
+                OD Oferta
               </span>
               <span className="mt-1 block truncate text-[11px] font-medium text-tinta-3">
                 ofertas no automático
@@ -536,7 +536,7 @@ export function Sidebar({
         <div className="mx-3 mb-4 rounded-[15px] bg-fundo/85 p-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]">
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-bold leading-tight text-tinta">
-              {nomeOperacao || "Pega Oferta"}
+              {nomeOperacao || "OD Oferta"}
             </p>
             <p className="mt-0.5 truncate text-[11.5px] text-tinta-3">
               {status.whatsapp && waNumero
@@ -669,7 +669,7 @@ export function Sidebar({
         <Link href="/" className="flex items-center gap-2.5">
           <AvatarLogo size={30} />
           <span className="display text-[17px] font-extrabold tracking-[-0.03em] text-tinta">
-            pega-oferta
+            OD Oferta
           </span>
         </Link>
         <div className="flex items-center gap-1.5">

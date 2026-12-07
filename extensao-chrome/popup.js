@@ -86,7 +86,7 @@ async function enviar(disparar) {
   partes.push(urlAtual);
 
   status.className = "status";
-  status.textContent = "Enviando pro pega-oferta...";
+  status.textContent = "Enviando pro OD Oferta...";
 
   try {
     const res = await fetch(`${servidor}/api/v1/ofertas`, {
@@ -104,7 +104,7 @@ async function enviar(disparar) {
     status.textContent = disparar ? "Salvo e disparado com sua tag!" : "Salvo no catalogo com sua tag!";
   } catch (e) {
     status.className = "status err";
-    status.textContent = "Nao alcancou o servidor local. O pega-oferta esta rodando?";
+    status.textContent = "Nao alcancou o servidor local. O OD Oferta esta rodando?";
   }
 }
 

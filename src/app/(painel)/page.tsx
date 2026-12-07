@@ -211,7 +211,7 @@ export default async function InicioPage() {
       id: "resumo-dia",
       etiqueta: modoProducao ? "Em produção" : "Simulação",
       contexto: `Janela ${config.horario_inicio}–${config.horario_fim}`,
-      titulo: "Operação em dia hoje no pega-oferta.",
+      titulo: "Operação em dia hoje no OD Oferta.",
       descricao: `${fontesAtivas} fontes ativas monitorando promoções e ${enviosHoje} disparos realizados até agora.`,
       ctaLabel: "Abrir Esteira",
       ctaHref: "/fila",
@@ -280,7 +280,7 @@ export default async function InicioPage() {
       {/* Cabeçalho editorial */}
       <PageHeader
         sobrelinha="INÍCIO"
-        titulo="Hoje no pega-oferta"
+        titulo="Hoje no OD Oferta"
         subtitulo={subtituloVivo}
         acoes={
           <>

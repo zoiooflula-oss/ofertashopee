@@ -28,7 +28,7 @@ type FiltroStatus = "todos" | "esteira" | "fora" | "problema";
 
 /** Por que o canal nao pode entrar na Esteira (vazio = pode). */
 function motivo(c: Canal) {
-  if (!c.suportado) return "Rede sem publicação pelo pega";
+  if (!c.suportado) return "Rede sem publicação pelo OD Oferta";
   if (c.so_lembrete) return "Instagram pessoal: mude para Profissional";
   if (c.bloqueado) return "Desconectado: reconecte no Buffer";
   return "";

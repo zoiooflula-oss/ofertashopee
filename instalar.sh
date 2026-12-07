@@ -3,7 +3,7 @@ set -euo pipefail
 
 echo ""
 echo "========================================================="
-echo "   PEGA-OFERTA | Ofertas no Piloto Automático"
+echo "   OD OFERTA | Ofertas no Piloto Automático"
 echo "   Projeto aberto (MIT) · Grátis para sempre"
 echo "   Pedágio: seguir @mongarde_ e @joaoedicao no X"
 echo "========================================================="
@@ -28,7 +28,7 @@ echo "[2/3] Instalando motor do WhatsApp (Multi-Instância QR)..."
 (cd servicos/whatsapp && npm install)
 
 echo ""
-echo "[3/3] Subindo Pega Oferta (Painel + WhatsApp + Coletor 20s)..."
+echo "[3/3] Subindo OD Oferta (Painel + WhatsApp + Coletor 20s)..."
 echo "Abra http://localhost:3000/instalar no navegador."
 echo ""
 

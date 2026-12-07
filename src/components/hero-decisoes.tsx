@@ -59,15 +59,15 @@ export function HeroDecisoes({
         }}
       />
 
-      {/* Robô GRANDE no lado direito (asset existente) */}
+      {/* Coruja do OD Oferta no lado direito (o texto reserva o espaco dela) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-7 right-4 hidden select-none opacity-95 md:block lg:right-10"
+        className="pointer-events-none absolute bottom-6 right-6 hidden select-none md:block lg:right-10"
       >
-        <AvatarLogo size={215} mood="happy" />
+        <AvatarLogo size={200} mood="happy" className="shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)]" />
       </div>
 
-      <div className="relative z-10 max-w-[640px]">
+      <div className="relative z-10 max-w-[640px] md:mr-[220px] lg:mr-[250px]">
         {/* Linha superior: indicador circular + navegação 1 de N */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">

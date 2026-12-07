@@ -156,7 +156,7 @@ export function TelaAcesso({
 }) {
   return (
     <div className="ac">
-      <aside className="ac-equipe" aria-label="O que o Pega Oferta faz">
+      <aside className="ac-equipe" aria-label="O que o OD Oferta faz">
         <div>
           <p className="ac-sobrelinha">Projeto aberto · grátis para sempre</p>
           <p className="ac-manchete font-display">
@@ -189,7 +189,7 @@ export function TelaAcesso({
           <AvatarLogo size={34} />
           <div className="leading-none">
             <span className="ac-marca font-display text-base font-extrabold tracking-tight">
-              pega-oferta
+              OD Oferta
             </span>
             <span className="ac-marca-sub mt-0.5 block text-[11px] font-medium">
               ofertas no automático
@@ -203,17 +203,7 @@ export function TelaAcesso({
           <div className="ac-corpo">{children}</div>
         </div>
 
-        <p className="ac-pedagio">
-          Grátis e aberto. O pedágio é seguir{" "}
-          <a href="https://x.com/mongarde_" target="_blank" rel="noreferrer">
-            @mongarde_
-          </a>{" "}
-          e{" "}
-          <a href="https://x.com/joaoedicao" target="_blank" rel="noreferrer">
-            @joaoedicao
-          </a>{" "}
-          no X.
-        </p>
+        <p className="ac-pedagio">OD Oferta · seus dados ficam no seu computador.</p>
       </main>
     </div>
   );

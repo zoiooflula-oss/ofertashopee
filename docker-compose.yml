@@ -1,5 +1,5 @@
 services:
-  pega-oferta:
+  od-oferta:
     build: .
     ports:
       # So esta maquina acessa. Para publicar, use um proxy com HTTPS (Caddy/Nginx) na frente.

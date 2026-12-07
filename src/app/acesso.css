@@ -1,18 +1,18 @@
-/* Telas de acesso e onboarding (entrar, instalar). Adaptado do Central para o Pega Oferta. */
+/* Telas de acesso e onboarding (entrar, instalar). Adaptado do Central para o OD Oferta. */
 :root {
-  --ac-fundo: #f6f4ef;
+  --ac-fundo: #f5f2ea;
   --ac-superficie: #ffffff;
-  --ac-tinta: #181614;
-  --ac-tinta-2: #57524b;
-  --ac-tinta-3: #837b71;
-  --ac-linha: #e6e1d7;
+  --ac-tinta: #141a2e;
+  --ac-tinta-2: #4a5068;
+  --ac-tinta-3: #7c8196;
+  --ac-linha: #e3ded2;
   --ac-campo: #ffffff;
-  --ac-acao: #181614;
+  --ac-acao: #22366a;
   --ac-acao-texto: #ffffff;
-  --ac-destaque: #b45309;
+  --ac-destaque: #d9722b;
   --ac-ok: #15803d;
   --ac-erro: #b3261e;
-  --ac-equipe: #ece8df;
+  --ac-equipe: #ebe6da;
 }
 
 .ac {
@@ -34,8 +34,8 @@
   overflow: hidden;
   padding: 48px 56px;
   background:
-    radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, #b45309 10%, transparent), transparent 70%),
-    radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, #15803d 9%, transparent), transparent 70%),
+    radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, #d9722b 10%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, #22366a 9%, transparent), transparent 70%),
     var(--ac-equipe);
   border-right: 1px solid var(--ac-linha);
 }
@@ -46,7 +46,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: repeating-linear-gradient(135deg, rgba(24, 22, 20, 0.085) 0 1px, transparent 1px 10px);
+  background-image: repeating-linear-gradient(135deg, rgba(20, 26, 46, 0.085) 0 1px, transparent 1px 10px);
   -webkit-mask-image: radial-gradient(120% 90% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
   mask-image: radial-gradient(120% 90% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
 }

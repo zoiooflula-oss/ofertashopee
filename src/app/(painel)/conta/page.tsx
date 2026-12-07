@@ -61,7 +61,7 @@ export default function ContaPage() {
         setOperacao(data.usuario.operacao);
         setEmail(data.usuario.email);
       } else {
-        setOperacao(data.operacao || "Pega Oferta");
+        setOperacao(data.operacao || "OD Oferta");
       }
     } finally {
       setCarregando(false);
@@ -84,7 +84,7 @@ export default function ContaPage() {
           body: JSON.stringify({
             acao: "instalar",
             nome: nome.trim() || "Dono",
-            operacao: operacao.trim() || "Pega Oferta",
+            operacao: operacao.trim() || "OD Oferta",
             email: email.trim(),
             senha: senhaNovaConta,
           }),

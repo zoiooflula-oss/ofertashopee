@@ -307,7 +307,7 @@ export default function RegrasDasRedesPage() {
             </div>
           </Secao>
 
-          <Secao titulo="Ritmo de cada canal" texto="Rede social pune excesso. O pega escolhe as melhores notas da fila, não as mais novas.">
+          <Secao titulo="Ritmo de cada canal" texto="Rede social pune excesso. O OD Oferta escolhe as melhores notas da fila, não as mais novas.">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Numero rotulo="Posts por dia" valor={regras.limite_dia} onChange={(v) => mudar("limite_dia", v)} sufixo="por canal" ajuda="0 = sem limite" max={100} />
               <label className="block">

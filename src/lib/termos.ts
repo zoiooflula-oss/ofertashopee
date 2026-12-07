@@ -33,7 +33,7 @@ export function lerTermosMarkdown(): string {
   try {
     return fs.readFileSync(path.join(process.cwd(), "TERMOS.md"), "utf8");
   } catch {
-    return "# Termos de uso\n\nO arquivo TERMOS.md nao foi encontrado na pasta do pega-oferta.";
+    return "# Termos de uso\n\nO arquivo TERMOS.md nao foi encontrado na pasta do OD Oferta.";
   }
 }
 

@@ -138,7 +138,7 @@ type Corpo = {
 /** Liga o canal na Esteira. Devolve o motivo quando nao da. */
 function ligarCanal(canal: CanalBuffer | undefined): string {
   if (!canal) return "Canal não encontrado no Buffer. Atualize a lista.";
-  if (!canal.suportado) return "O pega ainda não publica nessa rede.";
+  if (!canal.suportado) return "O OD Oferta ainda não publica nessa rede.";
   if (canal.so_lembrete) return "Instagram pessoal só aceita lembrete no celular. Mude a conta para Profissional no Instagram.";
   if (canal.bloqueado) return "Canal desconectado ou bloqueado no Buffer. Reconecte lá.";
   const jid = `${PREFIXO_BUFFER}${canal.id}`;

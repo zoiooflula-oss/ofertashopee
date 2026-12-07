@@ -186,7 +186,7 @@ export function AbaContas({ estado, acao, ocupado }: { estado: Estado; acao: Aca
       <aside className="space-y-3 text-sm leading-relaxed text-tinta-2">
         <h3 className="text-[13px] font-semibold text-tinta">Por que mais de uma conta?</h3>
         <p>
-          A conta grátis do Buffer liga 3 redes. Para mais perfis, crie outra conta grátis com outro e-mail, conecte as redes nela e some aqui. O pega junta os
+          A conta grátis do Buffer liga 3 redes. Para mais perfis, crie outra conta grátis com outro e-mail, conecte as redes nela e some aqui. O OD Oferta junta os
           canais de todas numa lista só.
         </p>
         <p className="text-xs text-tinta-3">

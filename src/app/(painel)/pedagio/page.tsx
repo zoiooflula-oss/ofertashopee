@@ -30,7 +30,7 @@ const ITENS: ItemPedagio[] = [
     id: "joao",
     tag: "X",
     titulo: "Seguir o @joaoedicao no X",
-    texto: "Quem editou o vídeo de lançamento do pega-oferta na faixa. Dá uma moral lá.",
+    texto: "Quem editou o vídeo de lançamento do Pega Oferta original (a base do OD Oferta) na faixa. Dá uma moral lá.",
     acao: "Seguir",
     link: "https://x.com/joaoedicao",
   },
@@ -45,7 +45,7 @@ export default function PedagioPage() {
       />
 
       <div className="flex flex-col items-center px-4 pb-10 pt-8 sm:px-10 sm:pt-12">
-        {/* Ilustracao editorial da cancela + bichinho Pega-Oferta */}
+        {/* Ilustracao editorial da cancela + bichinho OD Oferta */}
         <div className="relative mb-6 flex items-center justify-center gap-4">
           <AvatarLogo size={68} mood="happy" />
           <div className="relative">
@@ -76,7 +76,7 @@ export default function PedagioPage() {
               Aqui ninguém passa sem pagar o pedágio.
             </h2>
             <p className="mx-auto mt-3 max-w-[46ch] text-[15px] text-tinta-2">
-              O pega-oferta é aberto e grátis para sempre. O pedágio é outro: não custa nada e ajuda quem faz e quem está começando.
+              O OD Oferta é aberto e grátis para sempre. O pedágio é outro: não custa nada e ajuda quem faz e quem está começando.
             </p>
             <div className="mt-7 text-left">
               <ListaPedagio itens={ITENS} />

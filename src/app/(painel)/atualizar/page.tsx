@@ -15,9 +15,7 @@ interface StatusAtualizacao {
 interface Verificacao {
   em: string;
   do_seu_github: string[];
-  do_autor: string[];
   total: number;
-  autor_configurado: boolean;
   erros: string[];
 }
 
@@ -124,8 +122,8 @@ export default function AtualizarPage() {
     <div className="space-y-6">
       <PageHeader
         sobrelinha="Sistema"
-        titulo="Atualizar o Pega Oferta"
-        subtitulo="Baixa a versão mais nova do seu GitHub (e as novidades do autor original), instala e liga o sistema de novo. Seu histórico, grupos e WhatsApp continuam."
+        titulo="Atualizar o OD Oferta"
+        subtitulo="Baixa a versão mais nova do seu GitHub, instala e liga o sistema de novo. Seu histórico, grupos e WhatsApp continuam."
       />
 
       {erro && (
@@ -168,7 +166,7 @@ export default function AtualizarPage() {
                   : s?.etapa || "Abrindo o atualizador"}
               </p>
               <p className="mt-1 text-xs text-tinta-3">
-                Uma janela “Pega Oferta - atualizando” mostra os detalhes. Não feche nem desligue o computador.
+                Uma janela “OD Oferta - atualizando” mostra os detalhes. Não feche nem desligue o computador.
               </p>
             </div>
           </div>
@@ -216,16 +214,6 @@ export default function AtualizarPage() {
                     </ul>
                   </div>
                 )}
-                {verificacao.do_autor.length > 0 && (
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3">Do autor original</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                      {verificacao.do_autor.slice(0, 15).map((t, i) => (
-                        <li key={i}>{t}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
               </div>
             )}
           </div>
@@ -253,8 +241,8 @@ export default function AtualizarPage() {
       </section>
 
       <p className="text-xs text-tinta-3">
-        Antes de mexer em qualquer coisa, o atualizador faz backup do banco em <code>backups\</code>. Se as novidades do
-        autor baterem com as suas melhorias, ele para sem alterar nada e avisa aqui.
+        Antes de mexer em qualquer coisa, o atualizador faz backup do banco em <code>backups\</code>. Se algo der errado,
+        ele para sem alterar nada e avisa aqui.
       </p>
     </div>
   );

@@ -263,7 +263,7 @@ export async function publicarOfertaNoBuffer(
   mensagem: string
 ): Promise<{ ok: boolean; detalhe: string }> {
   try {
-    if (!(rede in REDES_BUFFER)) return { ok: false, detalhe: `O pega ainda não publica em ${rede} pelo Buffer.` };
+    if (!(rede in REDES_BUFFER)) return { ok: false, detalhe: `O OD Oferta ainda não publica em ${rede} pelo Buffer.` };
     const conta = await contaDoCanal(canalId);
 
     const input: Record<string, unknown> = { channelId: canalId, schedulingType: "automatic", mode: "shareNow" };

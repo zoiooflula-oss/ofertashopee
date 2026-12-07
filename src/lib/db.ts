@@ -107,9 +107,9 @@ const DEFAULT_CONFIG: ConfigOperacao = {
   expirar_ofertas_horas: 24,
   horario_inicio: "08:00",
   horario_fim: "23:00",
-  nome_vitrine: "Pega Oferta",
+  nome_vitrine: "OD Oferta",
   subtitulo_vitrine: "Achados verificados do dia com cupom e link direto.",
-  arroba_marca: "@pegaoferta",
+  arroba_marca: "@odoferta",
   logo_data_url: "",
   awin_api_token: "",
 };
@@ -230,8 +230,23 @@ export function getDb(): DatabaseSync {
 
   seedInitialData(db);
   limparDemosEDuplicadas(db);
+  migrarNomeOdOferta(db);
   dbInstance = db;
   return db;
+}
+
+/**
+ * Troca de marca (OD Oferta -> OD Oferta), uma vez so: quem ainda usa o nome/arroba padrao antigo
+ * passa a ver o novo. Nome ou arroba que a pessoa personalizou nao mudam.
+ */
+function migrarNomeOdOferta(db: DatabaseSync) {
+  const feito = db.prepare("SELECT valor FROM configuracoes WHERE chave = 'migracao_od_oferta'").get();
+  if (feito) return;
+  db.prepare("UPDATE configuracoes SET valor = 'OD Oferta' WHERE chave = 'nome_vitrine' AND valor IN ('OD Oferta', 'OD Oferta')").run();
+  db.prepare("UPDATE configuracoes SET valor = '@odoferta' WHERE chave = 'arroba_marca' AND valor = '@odoferta'").run();
+  const temUsuarios = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'").get();
+  if (temUsuarios) db.prepare("UPDATE usuarios SET operacao = 'OD Oferta' WHERE operacao IN ('OD Oferta', 'OD Oferta')").run();
+  db.prepare("INSERT OR REPLACE INTO configuracoes (chave, valor) VALUES ('migracao_od_oferta', '1')").run();
 }
 
 export function gerarId(prefixo: string): string {

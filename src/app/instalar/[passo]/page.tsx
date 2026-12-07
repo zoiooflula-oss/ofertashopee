@@ -180,7 +180,7 @@ export default function PassoOnboardingPage() {
           <div className="flex items-center gap-2.5">
             <AvatarLogo size={32} />
             <span className="font-display text-base font-extrabold tracking-tight text-tinta">
-              pega-oferta
+              OD Oferta
             </span>
           </div>
           <Link href="/" className="text-xs font-semibold text-tinta-3 hover:text-tinta">
@@ -335,7 +335,7 @@ export default function PassoOnboardingPage() {
                 Fontes de ofertas (opcional)
               </h1>
               <p className="mt-1.5 text-sm text-tinta-2">
-                O pega-oferta pode ler ofertas públicas de agregadores (sites de terceiros), separadas por nicho. Elas vêm desligadas: só funcionam se você ligar. Só entra oferta com link oficial da loja (Amazon, Mercado Livre, Shopee, AliExpress) e a sua tag.
+                O OD Oferta pode ler ofertas públicas de agregadores (sites de terceiros), separadas por nicho. Elas vêm desligadas: só funcionam se você ligar. Só entra oferta com link oficial da loja (Amazon, Mercado Livre, Shopee, AliExpress) e a sua tag.
               </p>
 
               {!pacoteAtivo && (
@@ -347,7 +347,7 @@ export default function PassoOnboardingPage() {
                     className="mt-0.5 h-4 w-4 shrink-0"
                   />
                   <span>
-                    Entendo que essas fontes são <strong className="text-tinta">sites de terceiros</strong>, sem parceria com o pega-oferta, e que sou responsável por respeitar os termos de uso deles (
+                    Entendo que essas fontes são <strong className="text-tinta">sites de terceiros</strong>, sem parceria com o OD Oferta, e que sou responsável por respeitar os termos de uso deles (
                     <a href="/termos" target="_blank" rel="noopener" className="font-semibold text-tinta underline">Termos, item 3</a>
                     ).
                   </span>
@@ -431,7 +431,7 @@ export default function PassoOnboardingPage() {
                     Antes de começar, o pedágio
                   </p>
                   <p className="mt-0.5 text-xs text-tinta-3">
-                    Quatro cliques que não custam nada e ajudam quem fez (@mongarde_ e @joaoedicao).
+                    Quatro cliques que não custam nada e ajudam quem criou o projeto original (@mongarde_ e @joaoedicao).
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-tinta-3" />
@@ -442,7 +442,7 @@ export default function PassoOnboardingPage() {
                   href="/"
                   className="inline-flex h-11 items-center gap-2 rounded-[11px] bg-acao px-6 text-sm font-semibold text-acao-texto hover:bg-acao-forte"
                 >
-                  <span>Entrar no Pega Oferta</span>
+                  <span>Entrar no OD Oferta</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
