@@ -57,6 +57,7 @@ export function GeradorCardModal({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [escuro, setEscuro] = useState(true);
   const [arroba, setArroba] = useState(arrobaInicial || "@odoferta");
+  const [fotoOk, setFotoOk] = useState<boolean | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,7 +70,7 @@ export function GeradorCardModal({
     canvas.width = W;
     canvas.height = H;
 
-    const desenhar = (imgLogo?: HTMLImageElement) => {
+    const desenhar = (imgLogo: HTMLImageElement | null, imgFoto: HTMLImageElement | null) => {
       // Fundo
       ctx.fillStyle = escuro ? "#0d0f12" : "#f5f6f8";
       ctx.fillRect(0, 0, W, H);
@@ -87,10 +88,12 @@ export function GeradorCardModal({
       ctx.restore();
 
       // Card central
-      const cardX = 80;
-      const cardY = 260;
-      const cardW = W - 160;
-      const cardH = 1360;
+      const cardX = 70;
+      const cardY = 110;
+      const cardW = W - 140;
+      const cardH = 1700;
+      const margem = cardX + 60;
+      const larguraUtil = cardW - 120;
 
       ctx.fillStyle = escuro ? "#15181d" : "#ffffff";
       ctx.strokeStyle = escuro ? "#262b33" : "#e3e6eb";
@@ -101,122 +104,176 @@ export function GeradorCardModal({
       ctx.stroke();
 
       // Logo + @ no topo do card
-      let topY = cardY + 90;
+      const topY = cardY + 80;
       if (imgLogo) {
-        const size = 92;
+        const size = 84;
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(cardX + 70, topY - 46, size, size, 22);
+        ctx.roundRect(margem, topY - 42, size, size, 20);
         ctx.clip();
-        ctx.drawImage(imgLogo, cardX + 70, topY - 46, size, size);
+        ctx.drawImage(imgLogo, margem, topY - 42, size, size);
         ctx.restore();
         ctx.fillStyle = escuro ? "#eceef2" : "#0f1419";
-        ctx.font = "700 38px sans-serif";
-        ctx.fillText(arroba, cardX + 184, topY + 12);
+        ctx.font = "700 36px sans-serif";
+        ctx.fillText(arroba, margem + 108, topY + 12);
       } else {
         ctx.fillStyle = escuro ? "#eceef2" : "#0f1419";
         ctx.font = "700 40px sans-serif";
-        ctx.fillText(arroba, cardX + 70, topY + 12);
+        ctx.fillText(arroba, margem, topY + 12);
       }
 
       // Badge da loja
+      const badgeY = cardY + 160;
       const lojaTxt = NOMES_LOJAS[oferta.loja] || "OFERTA";
+      ctx.font = "700 26px monospace";
+      const wLoja = ctx.measureText(lojaTxt).width + 70;
       ctx.fillStyle = escuro ? "#18203a" : "#edf1fd";
       ctx.beginPath();
-      ctx.roundRect(cardX + 70, cardY + 210, 320, 62, 31);
+      ctx.roundRect(margem, badgeY, wLoja, 62, 31);
       ctx.fill();
       ctx.fillStyle = escuro ? "#8ea6ff" : "#3e63dd";
-      ctx.font = "700 26px monospace";
-      ctx.fillText(lojaTxt, cardX + 105, cardY + 250);
+      ctx.fillText(lojaTxt, margem + 35, badgeY + 40);
 
       // Badge de desconto
       if (oferta.desconto_pct) {
+        const descTxt = `-${oferta.desconto_pct}% OFF`;
+        ctx.font = "700 28px monospace";
+        const wDesc = ctx.measureText(descTxt).width + 64;
         ctx.fillStyle = escuro ? "#13251a" : "#e7f5ec";
         ctx.beginPath();
-        ctx.roundRect(cardX + 410, cardY + 210, 210, 62, 31);
+        ctx.roundRect(margem + wLoja + 20, badgeY, wDesc, 62, 31);
         ctx.fill();
         ctx.fillStyle = escuro ? "#4ade80" : "#15803d";
-        ctx.font = "700 28px monospace";
-        ctx.fillText(`-${oferta.desconto_pct}% OFF`, cardX + 442, cardY + 250);
+        ctx.fillText(descTxt, margem + wLoja + 52, badgeY + 41);
       }
 
-      // Titulo do produto
+      // Foto do produto (fundo branco, inteira, centralizada)
+      const fotoY = cardY + 250;
+      const fotoH = 560;
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = escuro ? "#262b33" : "#e3e6eb";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(margem, fotoY, larguraUtil, fotoH, 32);
+      ctx.fill();
+      ctx.stroke();
+      ctx.clip();
+      if (imgFoto && imgFoto.naturalWidth > 0) {
+        const pad = 28;
+        const escala = Math.min(
+          (larguraUtil - pad * 2) / imgFoto.naturalWidth,
+          (fotoH - pad * 2) / imgFoto.naturalHeight
+        );
+        const w = imgFoto.naturalWidth * escala;
+        const h = imgFoto.naturalHeight * escala;
+        ctx.drawImage(imgFoto, margem + (larguraUtil - w) / 2, fotoY + (fotoH - h) / 2, w, h);
+      } else {
+        ctx.fillStyle = "#9aa1ad";
+        ctx.font = "600 30px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(imgFoto === null && carregandoFoto ? "Carregando foto..." : "Oferta sem foto", W / 2, fotoY + fotoH / 2);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+
+      // Titulo do produto (ate 3 linhas)
       ctx.fillStyle = escuro ? "#eceef2" : "#0f1419";
-      ctx.font = "700 58px sans-serif";
-      const linhas = quebrarLinhas(ctx, oferta.titulo, cardW - 140);
+      ctx.font = "700 52px sans-serif";
+      const todas = quebrarLinhas(ctx, oferta.titulo, larguraUtil);
+      const linhas = todas.slice(0, 3);
+      if (todas.length > 3) linhas[2] = `${linhas[2].replace(/[\s,.;:-]+$/, "")}...`;
+      const tituloY = fotoY + fotoH + 85;
       linhas.forEach((l, idx) => {
-        ctx.fillText(l, cardX + 70, cardY + 370 + idx * 78);
+        ctx.fillText(l, margem, tituloY + idx * 66);
       });
 
       // Preco antigo riscado
-      const precoBaseY = cardY + 780;
+      const precoBaseY = tituloY + linhas.length * 66 + 40;
       if (oferta.preco_antigo && oferta.preco_antigo > oferta.preco) {
         const antigoTxt = `De ${brl(oferta.preco_antigo)}`;
         ctx.fillStyle = escuro ? "#858c98" : "#6b7280";
-        ctx.font = "500 42px monospace";
-        ctx.fillText(antigoTxt, cardX + 70, precoBaseY);
+        ctx.font = "500 40px monospace";
+        ctx.fillText(antigoTxt, margem, precoBaseY);
         const wAntigo = ctx.measureText(antigoTxt).width;
         ctx.strokeStyle = escuro ? "#858c98" : "#6b7280";
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(cardX + 70, precoBaseY - 14);
-        ctx.lineTo(cardX + 70 + wAntigo, precoBaseY - 14);
+        ctx.moveTo(margem, precoBaseY - 13);
+        ctx.lineTo(margem + wAntigo, precoBaseY - 13);
         ctx.stroke();
       }
 
       // Preco novo gigante
       ctx.fillStyle = escuro ? "#4ade80" : "#15803d";
-      ctx.font = "800 128px sans-serif";
-      ctx.fillText(oferta.preco > 0 ? brl(oferta.preco) : "VER PRECO", cardX + 70, precoBaseY + 145);
+      ctx.font = "800 116px sans-serif";
+      ctx.fillText(oferta.preco > 0 ? brl(oferta.preco) : "VER PRECO", margem, precoBaseY + 125);
 
       // Cupom em destaque
       if (oferta.cupom) {
+        const cupomY = precoBaseY + 165;
         ctx.fillStyle = escuro ? "#1b1f25" : "#eef0f3";
         ctx.strokeStyle = escuro ? "#363c46" : "#cdd2da";
         ctx.lineWidth = 3;
         ctx.setLineDash([12, 10]);
         ctx.beginPath();
-        ctx.roundRect(cardX + 70, precoBaseY + 210, cardW - 140, 128, 26);
+        ctx.roundRect(margem, cupomY, larguraUtil, 118, 26);
         ctx.fill();
         ctx.stroke();
         ctx.setLineDash([]);
 
         ctx.fillStyle = escuro ? "#858c98" : "#6b7280";
         ctx.font = "600 24px monospace";
-        ctx.fillText("USE O CUPOM", cardX + 110, precoBaseY + 258);
+        ctx.fillText("USE O CUPOM", margem + 40, cupomY + 44);
 
         ctx.fillStyle = escuro ? "#eceef2" : "#0f1419";
-        ctx.font = "700 48px monospace";
-        ctx.fillText(oferta.cupom, cardX + 110, precoBaseY + 312);
+        ctx.font = "700 46px monospace";
+        ctx.fillText(oferta.cupom, margem + 40, cupomY + 96);
       }
 
       // CTA rodape do card
       ctx.fillStyle = escuro ? "#eceef2" : "#1b1f26";
       ctx.beginPath();
-      ctx.roundRect(cardX + 70, cardY + cardH - 165, cardW - 140, 100, 24);
+      ctx.roundRect(margem, cardY + cardH - 140, larguraUtil, 96, 24);
       ctx.fill();
       ctx.fillStyle = escuro ? "#0d0f12" : "#ffffff";
       ctx.font = "700 34px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("LINK NO GRUPO OU NA BIO", W / 2, cardY + cardH - 103);
+      ctx.fillText("LINK NO GRUPO OU NA BIO", W / 2, cardY + cardH - 80);
       ctx.textAlign = "left";
 
       // Rodape fora do card
       ctx.fillStyle = escuro ? "#858c98" : "#6b7280";
       ctx.font = "500 28px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(`Oferta verificada · ${arroba}`, W / 2, H - 140);
+      ctx.fillText(`Oferta verificada · ${arroba}`, W / 2, H - 50);
       ctx.textAlign = "left";
     };
 
-    if (logoInicial) {
-      const img = new Image();
-      img.onload = () => desenhar(img);
-      img.onerror = () => desenhar();
-      img.src = logoInicial;
-    } else {
-      desenhar();
-    }
+    let cancelado = false;
+    let carregandoFoto = true;
+    const carregar = (src: string) =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+    // Desenha ja (com "carregando foto") e de novo quando a logo e a foto chegarem
+    desenhar(null, null);
+    Promise.all([carregar(logoInicial), carregar(`/api/ofertas/${encodeURIComponent(oferta.id)}/foto`)]).then(
+      ([imgLogo, imgFoto]) => {
+        if (cancelado) return;
+        carregandoFoto = false;
+        setFotoOk(Boolean(imgFoto));
+        desenhar(imgLogo, imgFoto);
+      }
+    );
+    return () => {
+      cancelado = true;
+    };
   }, [oferta, escuro, arroba, logoInicial]);
 
   function baixarPng() {
@@ -258,8 +315,13 @@ export function GeradorCardModal({
               Criativo pronto sem abrir o Canva.
             </h2>
             <p className="mt-1 text-sm text-tinta-2">
-              Exporta em 1080×1920px com sua logo e seu @ configurados em Marcas e Tags.
+              Exporta em 1080×1920px com a foto do produto, sua logo e seu @ configurados em Marcas e Tags.
             </p>
+            {fotoOk === false && (
+              <p className="mt-2 text-xs font-semibold text-erro">
+                Não achei a foto desse produto nem na página da loja.
+              </p>
+            )}
 
             <div className="mt-5 space-y-4">
               <div>
@@ -309,7 +371,8 @@ export function GeradorCardModal({
           <button
             type="button"
             onClick={baixarPng}
-            className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-acao px-4 text-sm font-semibold text-acao-texto hover:bg-acao-forte"
+            disabled={fotoOk === null}
+            className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-acao px-4 text-sm font-semibold text-acao-texto hover:bg-acao-forte disabled:opacity-60"
           >
             <Download className="h-4 w-4" />
             <span>Baixar PNG 9:16 (1080×1920)</span>

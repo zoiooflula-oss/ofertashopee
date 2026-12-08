@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Plus, Search } from "lucide-react";
+import { ArrowLeft, Check, Plus, Search, Trash2 } from "lucide-react";
 import { Gaveta } from "@/components/ui/gaveta";
 
 // Central de grupos no jeito do WhatsApp: lista de grupos a esquerda, "conversa" do grupo a direita.
@@ -735,6 +735,17 @@ function ConversaDoGrupo(props: {
           aoAvisar(`Pronto, ${nome} configurado.`);
           await Promise.all([carregar(), aoMudar()]);
         }}
+        aoRemover={async () => {
+          const r = (await api("DELETE", undefined, `?jid=${encodeURIComponent(g.jid)}`)) as { ok?: boolean };
+          if (!r.ok) {
+            aoAvisar("Não consegui remover o grupo. Tente de novo.", "alerta");
+            return;
+          }
+          setConfigurando(false);
+          props.aoVoltar();
+          aoAvisar(`${nome} removido. Ele não recebe mais ofertas (o grupo no WhatsApp continua igual).`);
+          await aoMudar();
+        }}
       />
 
       <Gaveta
@@ -803,14 +814,20 @@ function Configurar(props: {
   nichos: Array<{ id: string; nome: string }>;
   numerosDoGrupo: NumeroWhatsapp[];
   aoSalvar: (campos: Partial<GrupoCadastrado>) => Promise<void>;
+  aoRemover: () => Promise<void>;
 }) {
   const { grupo, nichos } = props;
   const [f, setF] = useState(grupo);
   const [salvando, setSalvando] = useState(false);
+  const [confirmarRemocao, setConfirmarRemocao] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
   const [horarioNovo, setHorarioNovo] = useState("");
 
   useEffect(() => {
-    if (props.aberto) setF(grupo);
+    if (props.aberto) {
+      setF(grupo);
+      setConfirmarRemocao(false);
+    }
   }, [props.aberto, grupo]);
 
   const horarios = f.todos_horarios || [];
@@ -1098,6 +1115,45 @@ function Configurar(props: {
           {salvando ? "Salvando..." : "Salvar"}
         </button>
       </form>
+
+      <div className="mb-6 border-t border-linha pt-5">
+        <p className="text-sm font-bold text-tinta">Remover este grupo</p>
+        <p className="mt-1 text-sm text-tinta-2">
+          Ele sai da lista e para de receber ofertas. Nada muda no grupo do WhatsApp, e dá para adicionar de novo
+          quando quiser.
+        </p>
+        {confirmarRemocao ? (
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              disabled={removendo}
+              onClick={async () => {
+                setRemovendo(true);
+                await props.aoRemover().finally(() => setRemovendo(false));
+              }}
+              className="h-11 flex-1 rounded-full bg-erro text-sm font-bold text-white hover:brightness-95 disabled:opacity-50"
+            >
+              {removendo ? "Removendo..." : `Sim, remover ${props.nome}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmarRemocao(false)}
+              className="h-11 rounded-full border border-linha px-5 text-sm font-semibold text-tinta-2 hover:text-tinta"
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmarRemocao(true)}
+            className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-erro px-5 text-sm font-bold text-erro hover:bg-erro-suave"
+          >
+            <Trash2 className="h-4 w-4" />
+            Remover grupo
+          </button>
+        )}
+      </div>
     </Gaveta>
   );
 }

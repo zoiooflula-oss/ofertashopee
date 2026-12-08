@@ -2,6 +2,7 @@ import { gerarId, getConfigOperacao, expirarOfertasAntigas } from "./db";
 import { getDbV4, salvarConfigAutomacao } from "./db-v4";
 import { FONTES_GERAIS, NICHOS, NICHOS_POR_ID, classificarNichos, lerListaNichos } from "./nichos";
 import { dentroDaJanela, dispararOfertaEmGrupos, inicioDoDiaISO } from "./disparador";
+import { MOTIVO_SEM_FOTO } from "./foto-oferta";
 import { notaOferta, type DadosNota } from "./nota-oferta";
 import { lerRegrasRedes, type RegrasRedes } from "./regras-redes";
 
@@ -698,6 +699,11 @@ async function enviarUma(
       g.todos_ultimo = new Date().toISOString(); // a proxima da mesma rodada ja sai sem @todos
     }
     return { ok: true, parar: false, detalhe: r.detalhe };
+  }
+  // Sem foto nem na pagina do produto: tira da fila desse grupo e segue com as proximas
+  if (r?.status === "erro" && r.detalhe === MOTIVO_SEM_FOTO) {
+    marcar("descartada", "Sem foto do produto");
+    return { ok: false, parar: false, detalhe: r.detalhe };
   }
   if (r?.status === "erro" && /link oficial/i.test(r.detalhe)) {
     marcar("descartada", "Sem link oficial de loja");

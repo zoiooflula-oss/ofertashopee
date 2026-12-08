@@ -13,6 +13,7 @@ import { linkComTagDoUsuario, linkDeLojaOficial } from "./afiliado";
 import { credenciaisShopee } from "./shopee-api";
 import { cabecalhosWhatsapp } from "./segredo-interno";
 import { PREFIXO_BUFFER, publicarOfertaNoBuffer } from "./buffer";
+import { fotoDaOferta, MOTIVO_SEM_FOTO, type FotoOferta } from "./foto-oferta";
 
 export interface ResultadoDisparo {
   ok: boolean;
@@ -118,32 +119,52 @@ function segundosParaProximoEnvio(intervaloSeg: number): number {
 async function enviarParaConexao(
   conexao: Conexao,
   mensagem: string,
-  imagemUrl: string
+  foto: FotoOferta
 ): Promise<{ ok: boolean; detalhe: string }> {
+  const imagemUrl = foto.url;
+  const fotoBase64 = foto.jpeg.toString("base64");
   try {
     if (conexao.tipo === "telegram") {
       if (!conexao.token || !conexao.destino) {
         return { ok: false, detalhe: "Token ou Chat ID do Telegram nao configurado." };
       }
-      // Legenda de foto no Telegram vai ate 1024 caracteres: passou disso, manda so o texto.
-      const comFoto = Boolean(imagemUrl) && mensagem.length <= 1024;
-      const enviarTelegram = async (markdown: boolean) => {
-        const endpoint = `https://api.telegram.org/bot${conexao.token}/${comFoto ? "sendPhoto" : "sendMessage"}`;
-        const body: Record<string, unknown> = comFoto
-          ? { chat_id: conexao.destino, photo: imagemUrl, caption: mensagem }
-          : { chat_id: conexao.destino, text: mensagem, disable_web_page_preview: false };
-        if (markdown) body.parse_mode = "Markdown";
-        const res = await fetch(endpoint, {
+      // Sempre com foto: o arquivo vai junto (o Telegram nao precisa baixar de outro site).
+      // Legenda de foto vai ate 1024 caracteres: passou disso, a foto sai e o texto vem logo abaixo.
+      const legendaCabe = mensagem.length <= 1024;
+      const chamar = async (metodo: string, corpo: FormData | Record<string, unknown>) => {
+        const res = await fetch(`https://api.telegram.org/bot${conexao.token}/${metodo}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+          ...(corpo instanceof FormData
+            ? { body: corpo }
+            : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }),
         });
         const data = (await res.json().catch(() => ({}))) as { ok?: boolean; description?: string };
         return { ok: Boolean(res.ok && data.ok), detalhe: data.description || `Telegram HTTP ${res.status}` };
       };
-      let r = await enviarTelegram(true);
+      const enviarFoto = (markdown: boolean) => {
+        const form = new FormData();
+        form.append("chat_id", conexao.destino);
+        form.append("photo", new Blob([new Uint8Array(foto.jpeg)], { type: "image/jpeg" }), "oferta.jpg");
+        if (legendaCabe) {
+          form.append("caption", mensagem);
+          if (markdown) form.append("parse_mode", "Markdown");
+        }
+        return chamar("sendPhoto", form);
+      };
+      const enviarTexto = (markdown: boolean) =>
+        chamar("sendMessage", {
+          chat_id: conexao.destino,
+          text: mensagem,
+          disable_web_page_preview: true,
+          ...(markdown ? { parse_mode: "Markdown" } : {}),
+        });
       // "_" do link (matt_word, aff_short_key) quebra o Markdown: manda de novo sem formatacao
-      if (!r.ok && /parse entities/i.test(r.detalhe)) r = await enviarTelegram(false);
+      let r = await enviarFoto(true);
+      if (!r.ok && /parse entities/i.test(r.detalhe)) r = await enviarFoto(false);
+      if (r.ok && !legendaCabe) {
+        r = await enviarTexto(true);
+        if (!r.ok && /parse entities/i.test(r.detalhe)) r = await enviarTexto(false);
+      }
       return r.ok ? { ok: true, detalhe: "Enviado via Telegram Bot API." } : { ok: false, detalhe: r.detalhe };
     }
 
@@ -152,14 +173,21 @@ async function enviarParaConexao(
         return { ok: false, detalhe: "Configure URL, instancia, apikey e grupo na Evolution API." };
       }
       const base = conexao.endpoint.replace(/\/+$/, "");
-      const url = imagemUrl ? `${base}/message/sendMedia/${encodeURIComponent(conexao.instancia)}` : `${base}/message/sendText/${encodeURIComponent(conexao.instancia)}`;
+      const url = `${base}/message/sendMedia/${encodeURIComponent(conexao.instancia)}`;
       const res = await fetchConexao(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           apikey: conexao.token,
         },
-        body: JSON.stringify(imagemUrl ? { number: conexao.destino, mediatype: "image", media: imagemUrl, caption: mensagem } : { number: conexao.destino, text: mensagem }),
+        body: JSON.stringify({
+          number: conexao.destino,
+          mediatype: "image",
+          mimetype: "image/jpeg",
+          fileName: "oferta.jpg",
+          media: fotoBase64,
+          caption: mensagem,
+        }),
       });
       if (!res.ok) {
         return { ok: false, detalhe: `Evolution API retornou HTTP ${res.status}.` };
@@ -171,7 +199,13 @@ async function enviarParaConexao(
       if (!conexao.endpoint || !conexao.destino) {
         return { ok: false, detalhe: "Configure a URL da Z-API e o destino." };
       }
-      const res = await fetchConexao(conexao.endpoint, {
+      // Sempre com foto: troca o /send-text configurado pelo /send-image da Z-API
+      const urlImagem = conexao.endpoint.replace(/\/send-text\/?$/i, "/send-image");
+      const comImagem = urlImagem !== conexao.endpoint || /\/send-image\/?$/i.test(conexao.endpoint);
+      if (!comImagem) {
+        return { ok: false, detalhe: "Na Z-API use o endereco que termina em /send-text ou /send-image (a oferta precisa ir com foto)." };
+      }
+      const res = await fetchConexao(urlImagem, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -179,7 +213,8 @@ async function enviarParaConexao(
         },
         body: JSON.stringify({
           phone: conexao.destino,
-          message: mensagem,
+          image: `data:image/jpeg;base64,${fotoBase64}`,
+          caption: mensagem,
         }),
       });
       if (!res.ok) {
@@ -199,7 +234,7 @@ async function enviarParaConexao(
           "Content-Type": "application/json",
           ...cabecalhosWhatsapp(conexao.token),
         },
-        body: JSON.stringify({ destino: conexao.destino, texto: mensagem, imagem_url: imagemUrl }),
+        body: JSON.stringify({ destino: conexao.destino, texto: mensagem, imagem_base64: fotoBase64 }),
       });
       if (!res.ok) {
         return { ok: false, detalhe: `Servico Baileys retornou HTTP ${res.status}.` };
@@ -275,6 +310,11 @@ export async function dispararOferta(
   if (bloqueioLink) {
     return { ok: false, status: "erro", detalhe: bloqueioLink, mensagem, enviosCriados: 0 };
   }
+  // Nenhuma oferta sai sem foto
+  const foto = await fotoDaOferta(oferta);
+  if (!foto) {
+    return { ok: false, status: "erro", detalhe: MOTIVO_SEM_FOTO, mensagem, enviosCriados: 0 };
+  }
 
   // Travas de seguranca (anti-ban). Valem no modo teste tambem, senao a simulacao nao mostra o ritmo real.
   if (!ignorarTravas) {
@@ -333,7 +373,7 @@ export async function dispararOferta(
   let ultimoDetalhe = "";
 
   for (const cnx of conexoes) {
-    const r = await enviarParaConexao(cnx, mensagem, oferta.imagem_url);
+    const r = await enviarParaConexao(cnx, mensagem, foto);
     db.prepare(
       "INSERT INTO envios (id, oferta_id, conexao_id, canal, destino, status, detalhe, mensagem, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).run(
@@ -445,6 +485,13 @@ export async function dispararOfertaEmGrupos(
   if (bloqueioLink) {
     return { ...base, ok: false, status: "erro", detalhe: bloqueioLink, enviados: 0, resultados: [] };
   }
+  // Nenhuma oferta sai sem foto (WhatsApp, Telegram, outras redes, modo teste tambem)
+  const foto = await fotoDaOferta(oferta);
+  if (!foto) {
+    return { ...base, ok: false, status: "erro", detalhe: MOTIVO_SEM_FOTO, enviados: 0, resultados: [] };
+  }
+  base.imagem_url = foto.url;
+  const fotoBase64 = foto.jpeg.toString("base64");
 
   if (!opcoes.ignorarTravas) {
     const bloqueio = checarTravas(oferta.id, mensagem);
@@ -476,7 +523,7 @@ export async function dispararOfertaEmGrupos(
     // Rastreamento: o link sai com a identificacao deste destino (tag, etiqueta, sub-ID)
     const infoDestino = db.prepare("SELECT nome, instancia FROM grupos_auto WHERE jid = ?").get(destino) as { nome: string; instancia: string } | undefined;
     const urlCanal = await linkDoDestino(oferta, destino, infoDestino?.nome || "", viaBuffer ? infoDestino?.instancia || "" : "whatsapp");
-    const ofertaCanal = urlCanal === oferta.url_afiliado ? oferta : { ...oferta, url_afiliado: urlCanal };
+    const ofertaCanal = { ...oferta, url_afiliado: urlCanal, imagem_url: foto.url };
     const corpoCanal =
       urlCanal === oferta.url_afiliado
         ? corpo
@@ -522,7 +569,7 @@ export async function dispararOfertaEmGrupos(
           destino,
           texto: mensagemCanal,
           ...(opcoes.instancia ? { instancia: opcoes.instancia } : {}),
-          ...(oferta.imagem_url ? { imagem_url: oferta.imagem_url } : {}),
+          imagem_base64: fotoBase64,
           ...(linhaTodos && !viaBuffer ? { marcar_todos: true } : {}),
         }),
       });

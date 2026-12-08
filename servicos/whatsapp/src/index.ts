@@ -1045,24 +1045,20 @@ const server = http.createServer(async (req, res) => {
       const marcacao = body.marcar_todos === true && isJidGroup(jid) ? await marcacaoDeTodos(inst, jid) : null;
       const extra = marcacao ? { mentions: marcacao.mentions, ...(marcacao.souAdmin ? { mentionAll: true } : {}) } : {};
 
+      // Pediu foto? Ela vai junto ou nada vai: oferta nunca sai so com o texto.
       let sent;
-      if (imagemBase64) {
-        try {
-          const limpo = imagemBase64.replace(/^data:image\/\w+;base64,/, "");
-          const buf = Buffer.from(limpo, "base64");
-          sent = await enviarComPrazo(inst, jid, { image: buf, caption: texto, ...extra });
-        } catch {
-          sent = await enviarComPrazo(inst, jid, { text: texto, ...extra });
+      if (imagemBase64 || imagemUrl) {
+        let foto: Buffer | null = null;
+        if (imagemBase64) {
+          const buf = Buffer.from(imagemBase64.replace(/^data:image\/[\w+.-]+;base64,/, ""), "base64");
+          foto = buf.length > 500 ? buf : null;
+        } else if (/^https?:\/\//i.test(imagemUrl)) {
+          foto = await baixarImagemSegura(imagemUrl);
         }
-      } else if (imagemUrl && /^https?:\/\//i.test(imagemUrl)) {
-        try {
-          const foto = await baixarImagemSegura(imagemUrl);
-          sent = foto
-            ? await enviarComPrazo(inst, jid, { image: foto, caption: texto, ...extra })
-            : await enviarComPrazo(inst, jid, { text: texto, ...extra });
-        } catch {
-          sent = await enviarComPrazo(inst, jid, { text: texto, ...extra });
+        if (!foto) {
+          return responder(res, 422, { erro: "Nao consegui carregar a foto da oferta; nada foi enviado (oferta so sai com foto)." });
         }
+        sent = await enviarComPrazo(inst, jid, { image: foto, caption: texto, ...extra });
       } else {
         sent = await enviarComPrazo(inst, jid, { text: texto, ...extra });
       }
