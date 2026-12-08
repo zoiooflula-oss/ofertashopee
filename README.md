@@ -40,6 +40,8 @@ refeitas e adicionadas (lista completa abaixo).
 | 🪟 **Atalhos do Windows** | `Iniciar OD Oferta.bat`, `Atualizar OD Oferta.bat`, `Exportar historico.bat`, `Importar historico.bat` e `Iniciar junto com o Windows.bat`. Instalam o que falta, fazem o build de produção quando o código muda e param só o sistema daquela pasta. |
 | 💼 **Levar para outro computador** | Exporta um `.zip` com o histórico (banco, sessão do WhatsApp e `.env`, fora do Git) e importa no outro PC. Pasta copiada ou baixada em ZIP (sem `.git`) é ligada ao GitHub sozinha na primeira atualização, sem perder dados. |
 | 📱 **QR Code do WhatsApp que sempre gera** | Busca a versão atual do WhatsApp Web direto da fonte (o WhatsApp recusa versões antigas com "Connection Failure"). Sessão que nunca leu o QR não fica presa em "reconectando", e o botão **Gerar QR** passa na frente de qualquer reconexão agendada. |
+| 🛡️ **Estabilidade 24h** | O coordenador religa o painel e o WhatsApp se caírem **ou travarem** (checagem de saúde a cada minuto) e grava tudo em `dados/logs/od-oferta.log`. Um supervisor no WhatsApp garante que nenhuma conta com sessão salva fique parada, e a busca da versão do WhatsApp Web tem prazo (antes podia pendurar a reconexão sem internet). No Windows, o PC não dorme enquanto o sistema roda. |
+| 🐧 **Servidor Linux e celular** | Scripts em `scripts/linux/` para VPS (serviço no systemd) e celular Android (Ubuntu no Termux): instalar, rodar, parar e atualizar, inclusive pelo botão do painel. Guia: [INSTALAR-NO-LINUX.md](INSTALAR-NO-LINUX.md). |
 | 🧰 **Instalação mais robusta** | Reinstala dependências quando os pacotes mudam (marcador por assinatura dos `package.json`), roda o atualizador com ambiente limpo (sem herdar variáveis do Next) e libera os scripts de instalação do Baileys no npm 11. |
 
 ### Base do sistema
@@ -69,7 +71,17 @@ Abra a pasta `od-oferta` e dê dois cliques em **Iniciar OD Oferta.bat**. Na pri
 abre **http://localhost:3000/instalar**: crie a sua conta e siga os passos (WhatsApp, afiliados, fontes).
 O guia completo dos atalhos está em [COMO-USAR-NO-WINDOWS.md](COMO-USAR-NO-WINDOWS.md).
 
-### Mac / Linux
+### Servidor Linux (VPS) ou celular Android
+
+Guia completo em [INSTALAR-NO-LINUX.md](INSTALAR-NO-LINUX.md). Em resumo:
+
+```bash
+git clone https://github.com/zoiooflula-oss/ofertashopee.git od-oferta
+cd od-oferta
+bash scripts/linux/instalar.sh
+```
+
+### Mac / Linux (computador)
 
 ```bash
 git clone https://github.com/zoiooflula-oss/ofertashopee.git od-oferta
@@ -140,7 +152,7 @@ ofertas.seudominio.com.br {
 docker compose up -d --build
 ```
 
-O WhatsApp por QR precisa de uma máquina ligada o tempo todo: seu computador ou uma VPS.
+O WhatsApp por QR precisa de uma máquina ligada o tempo todo: seu computador, uma VPS ou um celular (veja [INSTALAR-NO-LINUX.md](INSTALAR-NO-LINUX.md)).
 
 ## Comandos
 

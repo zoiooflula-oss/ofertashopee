@@ -7,15 +7,19 @@ import { promisify } from "node:util";
 export const dynamic = "force-dynamic";
 
 /**
- * Botao "Atualizar sistema" (so no Windows, com a pasta clonada do Git):
+ * Botao "Atualizar sistema" (Windows ou Linux, com a pasta clonada do Git):
  * GET  -> versao atual, andamento da ultima atualizacao e (com ?verificar=1) o que tem de novo no GitHub
- * POST -> abre o scripts\windows\atualizar.ps1 -Automatico numa janela propria. Ele para o sistema,
- *         baixa, junta, reinstala, refaz o painel e liga tudo de novo.
+ * POST -> Windows: abre o scripts\windows\atualizar.ps1 -Automatico numa janela propria.
+ *         Linux: roda o scripts/linux/atualizar.sh --automatico em segundo plano.
+ *         Os dois param o sistema, baixam, reinstalam, refazem o painel e ligam tudo de novo.
  */
 
 const exec = promisify(execFile);
 const RAIZ = process.cwd();
-const SCRIPT = path.join(RAIZ, "scripts", "windows", "atualizar.ps1");
+const NO_WINDOWS = process.platform === "win32";
+const SCRIPT = NO_WINDOWS
+  ? path.join(RAIZ, "scripts", "windows", "atualizar.ps1")
+  : path.join(RAIZ, "scripts", "linux", "atualizar.sh");
 const STATUS = path.join(process.env.PEGA_DADOS_DIR?.trim() || path.join(RAIZ, "dados"), "atualizacao.json");
 /** Uma atualizacao "rodando" ha mais que isso travou (fechou a janela, desligou o PC...). */
 const TRAVADA_MS = 30 * 60_000;
@@ -30,11 +34,13 @@ interface StatusAtualizacao {
 }
 
 function suportado(): { ok: boolean; motivo?: string } {
-  if (process.platform !== "win32") return { ok: false, motivo: "O botão de atualizar funciona só no Windows." };
+  if (!NO_WINDOWS && process.platform !== "linux") {
+    return { ok: false, motivo: "O botão de atualizar funciona no Windows e no Linux." };
+  }
   if (!fs.existsSync(path.join(RAIZ, ".git"))) {
     return { ok: false, motivo: "Esta pasta não foi baixada pelo Git, então não dá para atualizar por aqui." };
   }
-  if (!fs.existsSync(SCRIPT)) return { ok: false, motivo: "Falta o arquivo scripts\\windows\\atualizar.ps1." };
+  if (!fs.existsSync(SCRIPT)) return { ok: false, motivo: `Falta o arquivo ${path.relative(RAIZ, SCRIPT)}.` };
   return { ok: true };
 }
 
@@ -125,8 +131,6 @@ export async function POST() {
     /* segue: o script grava o andamento */
   }
 
-  // Janela propria ("start"): continua viva quando o atualizador desligar este servidor
-  const linha = `/d /c start "OD Oferta - atualizando" powershell -NoProfile -ExecutionPolicy Bypass -File "${SCRIPT}" -Automatico`;
   // Ambiente limpo: as variaveis do servidor em producao (NODE_ENV, __NEXT_PRIVATE_*...) quebram o
   // "npm install" e o "next build" que o atualizador roda.
   const env: Record<string, string | undefined> = {};
@@ -136,14 +140,27 @@ export async function POST() {
     env[k] = v;
   }
   try {
-    const filho = spawn("cmd.exe", [linha], {
-      cwd: RAIZ,
-      env: env as NodeJS.ProcessEnv,
-      detached: true,
-      stdio: "ignore",
-      windowsVerbatimArguments: true,
-    });
-    filho.unref();
+    if (NO_WINDOWS) {
+      // Janela propria ("start"): continua viva quando o atualizador desligar este servidor
+      const linha = `/d /c start "OD Oferta - atualizando" powershell -NoProfile -ExecutionPolicy Bypass -File "${SCRIPT}" -Automatico`;
+      const filho = spawn("cmd.exe", [linha], {
+        cwd: RAIZ,
+        env: env as NodeJS.ProcessEnv,
+        detached: true,
+        stdio: "ignore",
+        windowsVerbatimArguments: true,
+      });
+      filho.unref();
+    } else {
+      // Grupo de processos proprio (detached): sobrevive quando o coordenador desligar este servidor
+      const filho = spawn("bash", [SCRIPT, "--automatico"], {
+        cwd: RAIZ,
+        env: env as NodeJS.ProcessEnv,
+        detached: true,
+        stdio: "ignore",
+      });
+      filho.unref();
+    }
   } catch (e) {
     return NextResponse.json(
       { ok: false, erro: e instanceof Error ? e.message : "Não consegui abrir o atualizador." },

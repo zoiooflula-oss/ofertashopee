@@ -121,6 +121,8 @@ interface InstanciaWa {
   vigia: ReturnType<typeof setInterval> | null;
   /** Motivo da ultima queda, para a tela e o log. */
   ultimaQueda: string;
+  /** Quando o socket atual foi aberto (para pegar conexao que nunca abre nem fecha). */
+  sockEm: number;
 }
 
 interface MsgCache {
@@ -178,6 +180,7 @@ function criarRegistroInstancia(id: string, nome?: string): InstanciaWa {
     reconexao: null,
     vigia: null,
     ultimaQueda: "",
+    sockEm: 0,
   };
   instancias.set(id, inst);
   return inst;
@@ -540,7 +543,8 @@ let versaoWa: { v: [number, number, number]; em: number } | null = null;
 async function versaoWhatsApp(): Promise<[number, number, number] | undefined> {
   if (versaoWa && Date.now() - versaoWa.em < 6 * 60 * 60_000) return versaoWa.v;
   for (const buscar of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
-    const r = await buscar({}).catch(() => null);
+    // Com prazo: sem internet a busca podia pendurar para sempre e travar a reconexao
+    const r = await comPrazo(buscar({}), 15_000, "prazo").catch(() => null);
     if (r?.isLatest && Array.isArray(r.version) && r.version.length === 3) {
       versaoWa = { v: r.version as [number, number, number], em: Date.now() };
       console.log(`[whatsapp] versao do WhatsApp Web: ${versaoWa.v.join(".")}`);
@@ -573,8 +577,13 @@ async function conectarInstancia(id = "principal", nome?: string) {
       browser: Browsers.macOS(`od-oferta-${inst.id}`),
       markOnlineOnConnect: false,
       syncFullHistory: false,
+      // Folga para internet de celular/4G e VPS pequena
+      connectTimeoutMs: 45_000,
+      defaultQueryTimeoutMs: 60_000,
+      keepAliveIntervalMs: 25_000,
     });
     inst.sock = s;
+    inst.sockEm = Date.now();
     inst.estado = "reconectando";
 
     s.ev.on("creds.update", saveCreds);
@@ -1088,7 +1097,32 @@ server.listen(PORT, HOST, () => {
   for (const inst of instancias.values()) {
     if (fsSync.existsSync(path.join(inst.sessaoDir, "creds.json"))) {
       console.log(`[whatsapp:${inst.id}] sessao encontrada, reconectando automaticamente...`);
-      conectarInstancia(inst.id).catch(() => {});
+      conectarInstancia(inst.id).catch((e) => {
+        console.log(`[whatsapp:${inst.id}] ${agora()} falha ao abrir: ${e instanceof Error ? e.message : e}`);
+        agendarReconexao(inst, "falha ao abrir a conexao");
+      });
     }
   }
 });
+
+/**
+ * Supervisor (a cada 30s): garante que nenhuma conta com sessao salva fique parada.
+ * Pega os casos em que a reconexao normal se perde: tentativa que falhou sem reagendar e
+ * conexao que fica "reconectando" para sempre sem abrir nem fechar.
+ */
+setInterval(() => {
+  for (const inst of instancias.values()) {
+    if (inst.estado === "aguardando_qr" || inst.reconexao) continue;
+    const temSessao = fsSync.existsSync(path.join(inst.sessaoDir, "creds.json"));
+    if (!temSessao) continue;
+    if (inst.sock && inst.estado === "reconectando" && Date.now() - inst.sockEm > 3 * 60_000) {
+      console.log(`[whatsapp:${inst.id}] ${agora()} conexao presa ha 3 min sem abrir; recomecando.`);
+      inst.sock.end(new Error("conexao presa")).catch(() => {});
+      continue;
+    }
+    if (!inst.sock && !inst.iniciando) {
+      console.log(`[whatsapp:${inst.id}] ${agora()} estava parado com sessao salva (${inst.estado}); reconectando.`);
+      agendarReconexao(inst, inst.ultimaQueda ? "retomando depois da queda" : "retomando");
+    }
+  }
+}, 30_000);
