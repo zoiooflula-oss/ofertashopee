@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AvatarLogo } from "@/components/ui/avatar-logo";
+import { NomeSistema } from "@/components/identidade";
 
 function IconeEspelho() {
   return (
@@ -156,7 +157,7 @@ export function TelaAcesso({
 }) {
   return (
     <div className="ac">
-      <aside className="ac-equipe" aria-label="O que o OD Oferta faz">
+      <aside className="ac-equipe" aria-label="O que o sistema faz">
         <div>
           <p className="ac-sobrelinha">Projeto aberto · grátis para sempre</p>
           <p className="ac-manchete font-display">
@@ -189,7 +190,7 @@ export function TelaAcesso({
           <AvatarLogo size={34} />
           <div className="leading-none">
             <span className="ac-marca font-display text-base font-extrabold tracking-tight">
-              OD Oferta
+              <NomeSistema />
             </span>
             <span className="ac-marca-sub mt-0.5 block text-[11px] font-medium">
               ofertas no automático
@@ -203,7 +204,7 @@ export function TelaAcesso({
           <div className="ac-corpo">{children}</div>
         </div>
 
-        <p className="ac-pedagio">OD Oferta · seus dados ficam no seu computador.</p>
+        <p className="ac-pedagio"><NomeSistema /> · seus dados ficam no seu computador.</p>
       </main>
     </div>
   );

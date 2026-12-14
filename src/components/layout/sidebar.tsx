@@ -8,33 +8,35 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AvatarLogo } from "@/components/ui/avatar-logo";
 import {
-  LayoutDashboard,
-  Tag,
-  Radio,
-  Layers,
-  Plug,
   Activity,
-  Store,
-  HeartHandshake,
-  Sun,
-  Moon,
   ChevronDown,
   ChevronLeft,
-  SlidersHorizontal,
-  TrendingUp,
-  Menu as MenuIcon,
-  Users,
-  GitBranch,
-  Ticket,
   Crosshair,
-  ShoppingBag,
+  GitBranch,
+  HeartHandshake,
+  Layers,
+  LayoutDashboard,
+  Menu as MenuIcon,
   MessageCircle,
+  Moon,
+  Palette,
+  Plug,
+  Radio,
+  RefreshCw,
   Send,
   Share2,
+  ShoppingBag,
+  SlidersHorizontal,
+  Store,
+  Sun,
+  Tag,
+  Ticket,
+  TrendingUp,
   UserCog,
-  RefreshCw,
+  Users,
   X,
 } from "lucide-react";
+import { NomeSistema } from "@/components/identidade";
 
 export interface StatusSaude {
   telegram: boolean;
@@ -114,50 +116,6 @@ function BotaoTemaLua() {
   );
 }
 
-/** Cancela do pedagio pulando (igual ao garimpo). Some quando os 4 itens forem pagos. */
-function Cancela() {
-  return (
-    <span
-      className="pulso-pedagio relative grid h-6 w-7 shrink-0 place-items-center rounded-full bg-[#e3ad35]/15"
-      title="Pedágio pendente"
-      aria-label="Pedágio pendente"
-    >
-      <svg viewBox="0 0 24 20" className="cancela-pula h-[15px] w-[18px] overflow-visible" aria-hidden>
-        <rect x="3" y="7" width="4" height="12" rx="1.5" fill="#3d4450" />
-        <rect x="1.5" y="17.5" width="7" height="2.5" rx="1" fill="#3d4450" />
-        <g className="cancela-braco">
-          <rect x="4" y="8" width="19" height="4" rx="2" fill="#fff" stroke="#c0262d" strokeWidth="0.8" />
-          <path d="M8 8h3l-2 4H6zM14 8h3l-2 4h-3zM20 8h2.5v1.5L21 12h-3z" fill="#c0262d" />
-        </g>
-        <circle cx="5" cy="10" r="1.6" fill="#e3ad35" />
-      </svg>
-    </span>
-  );
-}
-
-/** Ainda falta pagar o pedagio? (guardado no navegador pela pagina Pedagio) */
-function usePedagioPendente(total = 4) {
-  const [pendente, setPendente] = useState(false);
-  useEffect(() => {
-    const ler = () => {
-      try {
-        const pagos = JSON.parse(localStorage.getItem("pega-oferta:pedagio") || "[]") as string[];
-        setPendente(!Array.isArray(pagos) || pagos.length < total);
-      } catch {
-        setPendente(true);
-      }
-    };
-    ler();
-    window.addEventListener("storage", ler);
-    window.addEventListener("pega-oferta:pedagio", ler);
-    return () => {
-      window.removeEventListener("storage", ler);
-      window.removeEventListener("pega-oferta:pedagio", ler);
-    };
-  }, [total]);
-  return pendente;
-}
-
 interface MenuItem {
   href: string;
   label: string;
@@ -177,13 +135,11 @@ function ItemMenu({
   mini,
   pathname,
   ativo,
-  pedagioPendente,
 }: {
   item: MenuItem;
   mini: boolean;
   pathname: string;
   ativo: boolean;
-  pedagioPendente: boolean;
 }) {
   const Icon = item.icon;
   const temFilhos = Boolean(item.filhos?.length) && !mini;
@@ -225,10 +181,6 @@ function ItemMenu({
 
       {!mini && <span className="flex-1 truncate">{item.label}</span>}
 
-      {!mini && item.href === "/pedagio" && pedagioPendente && <Cancela />}
-      {mini && item.href === "/pedagio" && pedagioPendente && (
-        <span className="pulso-pedagio absolute right-1 top-1 h-2 w-2 rounded-full bg-[#e3ad35]" />
-      )}
 
       {!mini && item.conta !== undefined && item.conta > 0 && (
         <span className="num grid min-w-[20px] place-items-center rounded-full bg-rebaixo px-1.5 py-0.5 text-[11px] font-bold leading-none text-tinta-2">
@@ -307,7 +259,7 @@ export function Sidebar({
   modoTeste,
   temTagReal = true,
   waNumero = null,
-  nomeOperacao = "OD Oferta",
+  nomeOperacao = "",
   desejosMatch = 0,
   monitoresAtingidos = 0,
   arrobaMarca = "@odoferta",
@@ -316,7 +268,6 @@ export function Sidebar({
   const pathname = usePathname();
   const [abertoMobile, setAbertoMobile] = useState(false);
   const [recolhido, alternar] = useRecolhido();
-  const pedagioPendente = usePedagioPendente();
 
   useEffect(() => {
     setAbertoMobile(false);
@@ -457,9 +408,9 @@ export function Sidebar({
           externo: true,
         },
         {
-          href: "/pedagio",
-          label: "Pedágio",
-          icon: Ticket,
+          href: "/personalizar",
+          label: "Personalizar",
+          icon: Palette,
           corBg: "var(--sec-ajustes-bg)",
           corFg: "var(--sec-ajustes-fg)",
         },
@@ -502,7 +453,7 @@ export function Sidebar({
         className="pointer-events-none absolute inset-0 -z-10 bg-superficie/92 backdrop-blur-md"
       />
 
-      {/* Topo: robô + OD Oferta + subtítulo + botão de lua */}
+      {/* Topo: mascote + nome do sistema + subtítulo + botão de lua */}
       <div
         className={`flex h-[70px] shrink-0 items-center ${
           mini ? "justify-center px-0" : "justify-between px-4"
@@ -521,7 +472,7 @@ export function Sidebar({
           {!mini && (
             <span className="min-w-0">
               <span className="display block truncate text-[18px] font-extrabold leading-none tracking-[-0.03em] text-tinta">
-                OD Oferta
+                <NomeSistema />
               </span>
               <span className="mt-1 block truncate text-[11px] font-medium text-tinta-3">
                 ofertas no automático
@@ -536,7 +487,7 @@ export function Sidebar({
         <div className="mx-3 mb-4 rounded-[15px] bg-fundo/85 p-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]">
           <div className="min-w-0">
             <p className="truncate text-[13.5px] font-bold leading-tight text-tinta">
-              {nomeOperacao || "OD Oferta"}
+              {nomeOperacao || <NomeSistema />}
             </p>
             <p className="mt-0.5 truncate text-[11.5px] text-tinta-3">
               {status.whatsapp && waNumero
@@ -608,7 +559,6 @@ export function Sidebar({
                   mini={mini}
                   pathname={pathname}
                   ativo={!item.externo && isAtivo(item.href)}
-                  pedagioPendente={pedagioPendente}
                 />
               ))}
             </div>
@@ -669,7 +619,7 @@ export function Sidebar({
         <Link href="/" className="flex items-center gap-2.5">
           <AvatarLogo size={30} />
           <span className="display text-[17px] font-extrabold tracking-[-0.03em] text-tinta">
-            OD Oferta
+            <NomeSistema />
           </span>
         </Link>
         <div className="flex items-center gap-1.5">

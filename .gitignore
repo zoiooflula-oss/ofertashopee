@@ -6,6 +6,12 @@ dados/*.db-wal
 dados/*.db-shm
 dados/segredo-interno
 dados/segredo-interno.*
+# Nome, mascote e cores escolhidos em Personalizar (cada instalacao tem os seus)
+dados/identidade/
+dados/logs/
+dados/processos.json
+dados/atualizando.flag
+dados/rodar.pid
 .env
 .env.local
 *.log

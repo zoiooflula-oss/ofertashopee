@@ -17,6 +17,7 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
+import { NomeSistema } from "@/components/identidade";
 
 interface Conexao {
   id: string;
@@ -462,7 +463,7 @@ export default function ConexoesPage() {
               </h2>
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-tinta-3">
-              Gere um token Bearer para conectar o OpenBot, agentes de IA, n8n ou Make diretamente ao seu OD Oferta — para consultar ofertas, criar ofertas/cupons e disparar nos grupos por API.
+              Gere um token Bearer para conectar o OpenBot, agentes de IA, n8n ou Make diretamente ao seu <NomeSistema /> — para consultar ofertas, criar ofertas/cupons e disparar nos grupos por API.
             </p>
           </div>
         </div>

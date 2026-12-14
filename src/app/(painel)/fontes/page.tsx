@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { Gaveta } from "@/components/ui/gaveta";
 import { FONTES_GERAIS, NICHOS } from "@/lib/nichos";
+import { NomeSistema } from "@/components/identidade";
 
 const COR_NICHO: Record<string, string> = {
   tech: "#1E293B", celulares: "#0284C7", games: "#4F46E5", casa: "#B45309", beleza: "#DB2777",
@@ -457,7 +458,7 @@ export default function FontesPage() {
                   Fontes de sites de terceiros {terceirosLiberadas ? "· ligadas" : "· desligadas"}
                 </h2>
                 <p className="mt-1 text-sm text-tinta-2">
-                  As fontes por nicho e as fontes gerais leem ofertas públicas de agregadores, que não têm parceria com o OD Oferta.{" "}
+                  As fontes por nicho e as fontes gerais leem ofertas públicas de agregadores, que não têm parceria com o <NomeSistema />.{" "}
                   {terceirosLiberadas
                     ? "Você confirmou que respeita os termos de uso desses sites. Se algum deles não permitir, desligue aqui."
                     : "Enquanto estiverem desligadas, essas fontes não coletam nada, mesmo marcadas como ativas."}

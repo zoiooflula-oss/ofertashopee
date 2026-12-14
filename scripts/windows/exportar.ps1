@@ -21,6 +21,9 @@ try {
 
   Passo "Copiando o banco de dados..."
   Backup-Banco (Join-Path $temp "dados") | Out-Null
+  # Identidade (nome, mascote e cores escolhidos em Personalizar)
+  $ident = Join-Path $Raiz "dados\identidade"
+  if (Test-Path $ident) { Copy-Item $ident (Join-Path $temp "dados") -Recurse -Force }
 
   Passo "Copiando a conexao do WhatsApp..."
   $wa = Join-Path $Raiz "servicos\whatsapp"

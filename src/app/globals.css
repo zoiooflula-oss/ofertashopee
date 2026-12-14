@@ -31,6 +31,9 @@
   --acao-forte: #172751;
   --acao-suave: #e3e8f3;
   --acao-texto: #ffffff;
+  /* Cor da marca (topo da pagina inicial). Personalizar troca. */
+  --marca: #22366a;
+  --marca-forte: #172751;
 
   /* Semânticas */
   --ok: #15803d;
@@ -377,7 +380,7 @@ h3,
     position: relative;
     overflow: hidden;
     border-radius: 24px;
-    background: linear-gradient(135deg, #172751 0%, #22366a 100%);
+    background: linear-gradient(135deg, var(--marca-forte) 0%, var(--marca) 100%);
     box-shadow: 0 18px 40px -18px rgba(20, 26, 46, 0.38);
     color: #ffffff;
   }

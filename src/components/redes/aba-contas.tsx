@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { botao, botaoForte, type Acao, type Estado } from "./comum";
+import { NomeSistema } from "@/components/identidade";
 
 /** Formulario de chave: usado para conectar a primeira conta, somar outra e trocar a chave de uma. */
 export function FormChave({
@@ -186,7 +187,7 @@ export function AbaContas({ estado, acao, ocupado }: { estado: Estado; acao: Aca
       <aside className="space-y-3 text-sm leading-relaxed text-tinta-2">
         <h3 className="text-[13px] font-semibold text-tinta">Por que mais de uma conta?</h3>
         <p>
-          A conta grátis do Buffer liga 3 redes. Para mais perfis, crie outra conta grátis com outro e-mail, conecte as redes nela e some aqui. O OD Oferta junta os
+          A conta grátis do Buffer liga 3 redes. Para mais perfis, crie outra conta grátis com outro e-mail, conecte as redes nela e some aqui. O <NomeSistema /> junta os
           canais de todas numa lista só.
         </p>
         <p className="text-xs text-tinta-3">

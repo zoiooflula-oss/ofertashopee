@@ -1,18 +1,22 @@
+"use client";
 /* eslint-disable @next/next/no-img-element */
+import { useIdentidade } from "@/components/identidade";
 
 interface AvatarLogoProps {
   size?: number;
   className?: string;
-  /** Mantido por compatibilidade; a coruja e a mesma em todos os estados. */
+  /** Mantido por compatibilidade; o mascote e o mesmo em todos os estados. */
   mood?: "idle" | "happy" | "working";
 }
 
 /**
- * Mascote do OD Oferta: a coruja de chapeu trabalhando no notebook (animada).
- * Tamanhos pequenos mostram so o rosto; a partir de 120px mostra a cena inteira.
+ * Mascote do sistema. Padrao: a coruja de chapeu trabalhando no notebook (animada); tamanhos
+ * pequenos mostram so o rosto. Quem instalou pode trocar em Personalizar (fica em dados/).
  */
 export function AvatarLogo({ size = 36, className = "" }: AvatarLogoProps) {
+  const { mascote, nome } = useIdentidade();
   const inteira = size >= 120;
+  const src = mascote || (inteira ? "/marca/coruja.webp" : "/marca/coruja-rosto.webp");
   return (
     <span
       className={`relative inline-block shrink-0 overflow-hidden bg-white ${className}`}
@@ -24,12 +28,12 @@ export function AvatarLogo({ size = 36, className = "" }: AvatarLogoProps) {
       }}
     >
       <img
-        src={inteira ? "/marca/coruja.webp" : "/marca/coruja-rosto.webp"}
-        alt="Coruja do OD Oferta"
+        src={src}
+        alt={`Mascote do ${nome}`}
         width={size}
         height={size}
         draggable={false}
-        className="block h-full w-full object-cover"
+        className={`block h-full w-full ${mascote ? "object-contain" : "object-cover"}`}
       />
     </span>
   );

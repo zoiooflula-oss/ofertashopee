@@ -1,3 +1,4 @@
+import { lerIdentidade } from "@/lib/identidade";
 import { inicioDoDiaISO } from "@/lib/disparador";
 import Link from "next/link";
 import { getConfigOperacao, getDb, type Conexao, type Fonte, type Marca, type Oferta } from "@/lib/db";
@@ -211,7 +212,7 @@ export default async function InicioPage() {
       id: "resumo-dia",
       etiqueta: modoProducao ? "Em produção" : "Simulação",
       contexto: `Janela ${config.horario_inicio}–${config.horario_fim}`,
-      titulo: "Operação em dia hoje no OD Oferta.",
+      titulo: `Operação em dia hoje no ${lerIdentidade().nome}.`,
       descricao: `${fontesAtivas} fontes ativas monitorando promoções e ${enviosHoje} disparos realizados até agora.`,
       ctaLabel: "Abrir Esteira",
       ctaHref: "/fila",
@@ -280,7 +281,7 @@ export default async function InicioPage() {
       {/* Cabeçalho editorial */}
       <PageHeader
         sobrelinha="INÍCIO"
-        titulo="Hoje no OD Oferta"
+        titulo={`Hoje no ${lerIdentidade().nome}`}
         subtitulo={subtituloVivo}
         acoes={
           <>

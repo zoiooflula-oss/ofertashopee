@@ -122,7 +122,7 @@ export default function AtualizarPage() {
     <div className="space-y-6">
       <PageHeader
         sobrelinha="Sistema"
-        titulo="Atualizar o OD Oferta"
+        titulo="Atualizar o sistema"
         subtitulo="Baixa a versão mais nova do seu GitHub, instala e liga o sistema de novo. Seu histórico, grupos e WhatsApp continuam."
       />
 
@@ -166,7 +166,7 @@ export default function AtualizarPage() {
                   : s?.etapa || "Abrindo o atualizador"}
               </p>
               <p className="mt-1 text-xs text-tinta-3">
-                Uma janela “OD Oferta - atualizando” mostra os detalhes. Não feche nem desligue o computador.
+                Uma janela de atualização mostra os detalhes. Não feche nem desligue o computador.
               </p>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Segmentos, botao, botaoForte, quando } from "@/components/redes/comum";
+import { NomeSistema } from "@/components/identidade";
 
 export type ModoLinkProprio = "nenhum" | "tunel" | "vps";
 
@@ -261,7 +262,7 @@ export function CartaoLinkProprio({
               </div>
             ) : (
               <div className="space-y-2 border-t border-linha px-3 py-3 text-xs text-tinta-2">
-                <p>Na VPS o OD Oferta já abre pelo seu domínio com HTTPS (o README mostra como). Use esse mesmo endereço aqui.</p>
+                <p>Na VPS o <NomeSistema /> já abre pelo seu domínio com HTTPS (o README mostra como). Use esse mesmo endereço aqui.</p>
                 <p>
                   <code className="text-tinta">/l/</code> e <code className="text-tinta">/bio</code> abrem sem login; o resto do painel continua pedindo a senha. Como a VPS fica ligada o tempo todo, o link nunca cai.
                 </p>

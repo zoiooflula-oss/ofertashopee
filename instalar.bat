@@ -7,7 +7,6 @@ echo.
 echo  =========================================================
 echo     OD OFERTA  ^|  Ofertas no Piloto Automatico
 echo     Projeto aberto (MIT) - Gratis para sempre
-echo     Pedagio: seguir @mongarde_ e @joaoedicao no X
 echo  =========================================================
 echo.
 
