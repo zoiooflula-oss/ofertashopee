@@ -183,7 +183,18 @@ function Garantir-Build([switch]$Forcar) {
   $mesmo = (Test-Path $marca) -and ((Get-Content $marca -Raw).Trim() -eq $atual)
   if ($Forcar -or -not $temBuild -or -not $mesmo) {
     Passo "Preparando o painel (build de producao, 1 a 3 minutos)..."
-    Rodar "npm run build"
+    # Tipos gerados de paginas que nao existem mais (ex.: uma aba removida) quebram o build
+    $tipos = Join-Path $Raiz ".next\types"
+    if (Test-Path $tipos) { Remove-Item $tipos -Recurse -Force -ErrorAction SilentlyContinue }
+    try {
+      Rodar "npm run build"
+    } catch {
+      # Segunda chance com a pasta .next zerada (sobras de build antigo ou arquivo preso)
+      Aviso "O build falhou. Limpando a pasta .next e tentando de novo..."
+      Start-Sleep -Seconds 2
+      Remove-Item (Join-Path $Raiz ".next") -Recurse -Force -ErrorAction SilentlyContinue
+      Rodar "npm run build"
+    }
     Set-Content -Path $marca -Value $atual -Encoding ASCII
   }
 }

@@ -73,7 +73,7 @@ npm install --no-audit --no-fund || erro "Falha no npm install do painel." "Inst
 passo "Refazendo o painel (build)..."
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 4096)
 if [ "$mem_mb" -lt 3000 ]; then export NODE_OPTIONS="--max-old-space-size=1536"; fi
-npm run build || erro "Falha ao refazer o painel (build). O backup do banco esta em backups/." "Build"
+npm run build || { rm -rf .next; npm run build; } || erro "Falha ao refazer o painel (build). O backup do banco esta em backups/." "Build"
 chmod +x scripts/linux/*.sh 2>/dev/null || true
 
 status "concluido" "Concluido" "Atualizado para $(git log -1 --format=%s)"

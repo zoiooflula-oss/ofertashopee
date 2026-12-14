@@ -65,7 +65,7 @@ passo "Preparando o painel (build). No celular pode levar de 5 a 15 minutos..."
 # Celular/VPS pequena: limita a memoria do build para nao travar o aparelho
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 4096)
 if [ "$mem_mb" -lt 3000 ]; then export NODE_OPTIONS="--max-old-space-size=1536"; fi
-npm run build
+npm run build || { rm -rf .next; npm run build; }
 ok "Painel pronto."
 
 mkdir -p "$DADOS"
